@@ -49,8 +49,10 @@ html { background: var(--board); }
 .d-deep .sec-head h2 { font: 800 26px/1 var(--slab); letter-spacing: -.01em; text-transform: none; }
 .d-deep .sec-head h2::before { display: none; }
 .d-deep .sec-head h2::after { display: block; margin-top: 6px; font: 400 10px/1 var(--mono); letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
-.d-deep #pad-h::after { content: "z = 0.02 · local group"; }
-.d-deep #projects-h::after { content: "z = 1.4 · cosmic noon"; }
+.d-deep #projects-h::after { content: "z = 0.02 · local group"; }
+.d-deep #pad-h::after { content: "z = 1.4 · cosmic noon"; }
+.d-deep #tools-h::after { content: "z = 0.02 · local group"; }
+.d-deep #list-h::after { content: "z = 1.4 · cosmic noon"; }
 .d-deep #act-h::after { content: "z = 9.1 · first light"; }
 .d-deep #act-h { color: #ffd2bd; }
 .d-deep .grid > .card, .d-deep .duo > div { background: rgba(8, 10, 20, .55); border-color: var(--line); border-radius: 12px; }
@@ -70,3 +72,12 @@ html { background: var(--board); }
 .zgauge b { color: var(--ink); font-weight: 700; font-size: 12px; letter-spacing: 0; }
 @media (max-width: 1180px) { .zgauge { display: none; } }
 @media (max-width: 760px) { .d-deep .who h1 { font-size: 29px; } .d-deep.page-home .shelf + .shelf { margin-top: 14vh; } }
+
+/* the home page's short Lilypad: every tool link folds behind "all tools" */
+.pad-more { margin-top: 18px; }
+.pad-more summary { cursor: pointer; width: max-content; font: 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--leaf); }
+.pad-more summary:hover { color: #fff; }
+.pad-more[open] summary { margin-bottom: 16px; }
+.d-deep .pad-copy p:only-child { margin: 0; }
+/* the cbtorrent swarm cover (drawn inline on the home page) sits on the night, not paper */
+.d-deep .swarm { background: #050816; }
