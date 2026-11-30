@@ -3,35 +3,41 @@
 <head>
   <meta charset="utf-8">
   <title>og card</title>
-  <!-- The social preview in the live Instrument look: threads board, coffee panels, slab name.
+  <!-- The social preview in the live Deep Field look: a star field with galaxies, a smoked-glass panel,
+       the Syne name in its blue-to-redshift gradient.
        Render with: python3 scripts/og.py -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Zilla+Slab:wght@500;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Syne:wght@600;700;800&amp;display=swap">
   <!-- the card's own type (option B from _designs/og/fonts): Plex Serif name, Plex Mono everything small -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
   <link rel="stylesheet" href="/assets/pond.css">
   <link rel="stylesheet" href="/assets/instrument.css">
+  <link rel="stylesheet" href="/assets/deep.css">
   <style>
 html, body { width: 1200px; height: 630px; overflow: hidden; margin: 0; }
-body { background: none; }  /* let the threads canvas (z-index -1) show through */
+body { background: none; }  /* let the star field canvas (z-index -1) show through */
+.zgauge { display: none; }
 .og { position: absolute; inset: 0; }
 .panel { position: absolute; left: 50px; top: 50%; translate: 0 -50%; width: 1100px; box-sizing: border-box; padding: 46px 40px 40px;
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); }
-.panel::before { content: "profile"; position: absolute; top: 15px; left: 20px; font: 12px/1 "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r);
+  backdrop-filter: blur(10px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 30px 80px -30px rgba(0, 0, 0, .8); }
+.panel::before { content: "observer"; position: absolute; top: 15px; left: 20px; font: 12px/1 "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .3em; color: var(--muted); }
 .c-top { display: flex; align-items: center; gap: 28px; }
-.pic { width: 112px; height: 112px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; flex: none; }
+.pic { width: 112px; height: 112px; border: 1px solid rgba(169, 203, 255, .35); border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 40px rgba(120, 160, 255, .3); }
 .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-h1 { margin: 0; font: 600 66px/1 "IBM Plex Serif", Georgia, serif; letter-spacing: -.015em; color: var(--ink); }
+h1 { margin: 0; font: 800 64px/1.05 "Syne", sans-serif; letter-spacing: -.04em;
+  background: linear-gradient(100deg, #ffffff 30%, #a9cbff 70%, #ff8a5c); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .c-sub { margin: 12px 0 0; font: 400 24px/1.2 "IBM Plex Mono", monospace; color: var(--leaf); }
 .url { margin-left: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px;
-  font: 500 20px/1 "IBM Plex Mono", monospace; color: var(--leaf); background: var(--pad); border: 1px solid var(--line); border-radius: 4px; }
+  font: 500 20px/1 "IBM Plex Mono", monospace; color: var(--leaf); background: rgba(169, 203, 255, .08); border: 1px solid rgba(169, 203, 255, .3); border-radius: 999px; }
 .url::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--leaf); }
 .c-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 30px; padding-top: 30px; border-top: 1px solid var(--line); }
 
-.c-grid .cover { aspect-ratio: 16 / 9.4; border-width: 1px; }
+.c-grid .cover { aspect-ratio: 16 / 9.4; border-width: 1px; border-radius: 8px; }
 .c-grid .cover > .art { inset: 0 0 36px; }
 .c-grid .strip { height: 36px; font-size: 15px; font-family: "IBM Plex Mono", monospace; padding: 0 12px; border-top: 1px solid var(--line); }
 .c-grid .strip .len { color: var(--muted); }
+.c-grid .strip b { color: var(--leaf); }
 .c-grid .lily { gap: 14px; }
 .c-grid .lane, .c-grid .lane .t { font-size: 17px; color: var(--ink); }
 .c-grid .lane.me .t { color: var(--leaf); }
@@ -41,7 +47,7 @@ h1 { margin: 0; font: 600 66px/1 "IBM Plex Serif", Georgia, serif; letter-spacin
 .c-grid .shots img { opacity: 1; }
 </style>
 </head>
-<body class="d-instrument">
+<body class="d-instrument d-deep">
   <div class="og">
     <div class="panel">
       <div class="c-top"><div class="pic"><img src="https://avatars.githubusercontent.com/u/187351941?s=224" alt=""></div><div><h1>frogscooper</h1><p class="c-sub">Cracked CS student</p></div><span class="url">frogscooper.dev</span></div>
@@ -57,6 +63,6 @@ agent: plan done</pre></div><div class="strip"><b>once</b><span class="len">char
       </div>
     </div>
   </div>
-  <script src="/assets/instrument.js"></script>
+  <script src="/assets/deep.js"></script>
 </body>
 </html>
