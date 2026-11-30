@@ -200,7 +200,6 @@
         <article class="card" data-preview="swarm" data-tags="python">
           <a class="cover" href="https://github.com/frogscooper/cbtorrent" aria-label="cbtorrent">
             <div class="art swarm" id="swarm"></div>
-            <span class="badge">ai-assisted</span>
             <div class="strip"><b>ml peer selection</b><span class="len">python</span></div>
           </a>
           <span class="idx">Python · 2026</span>
@@ -423,17 +422,28 @@
     const FULL = CAST.map(c => c[1]).join('').trimEnd(), code = $('#once-code');
     code.innerHTML = paint(FULL);
 
-    // ---- cbtorrent swarm, in starlight (good peers lit blue, the rest dim)
+    // ---- cbtorrent: a torrent mark, drawn here. A ring of eight peers round a download arrow cut
+    //      into pieces: the top pieces are in (lit), the last one is still arriving (orange). On hover,
+    //      pieces fly in from the peers the client picked.
     {
-      seed = 11; let s = '', pk = '';
-      const C = [80, 45], peers = Array.from({ length: 11 }, () => [10 + rnd() * 140, 8 + rnd() * 74]);
-      peers.forEach((p, k) => {
-        const good = k % 3 === 0;
-        s += `<path d="M${C[0]} ${C[1]}L${p[0].toFixed(1)} ${p[1].toFixed(1)}" stroke="${good ? '#a9cbff' : '#2c3350'}" stroke-width="${good ? .9 : .5}"/>`;
-        s += `<rect x="${(p[0] - 2).toFixed(1)}" y="${(p[1] - 2).toFixed(1)}" width="4" height="4" fill="${good ? '#a9cbff' : '#0b0f1e'}" stroke="${good ? '#e8f0ff' : '#5d6a91'}" stroke-width=".5"/>`;
-        if (good) pk += `<circle class="pkt" r="1.3" fill="#ffffff" style="offset-path:path('M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${C[0]} ${C[1]}');animation-delay:${(k * .23).toFixed(2)}s"/>`;
+      const C = [80, 45], R = 31, peers = Array.from({ length: 8 }, (_, k) => {
+        const a = k / 8 * Math.PI * 2 - Math.PI / 2;
+        return [C[0] + Math.cos(a) * R, C[1] + Math.sin(a) * R];
       });
-      $('#swarm').innerHTML = svg(160, 90, s + pk + `<rect x="75" y="40" width="10" height="10" fill="#ff8a5c"/>`);
+      let s = `<circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="none" stroke="#2c3350" stroke-width="1"/>`
+            + `<circle cx="${C[0]}" cy="${C[1]}" r="${R - 7}" fill="#0b1024" stroke="#a9cbff" stroke-width="1.4"/>`, pk = '';
+      peers.forEach((p, k) => {
+        const good = k % 3 !== 1;
+        s += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="${good ? '#a9cbff' : '#0b0f1e'}" stroke="${good ? '#e8f0ff' : '#5d6a91'}" stroke-width=".6"/>`;
+        if (good) pk += `<rect class="pkt" x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#ffffff" style="offset-path:path('M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${C[0]} ${C[1]}');animation-delay:${(k * .2).toFixed(2)}s"/>`;
+      });
+      // the arrow: three shaft pieces and a head, with hairline gaps between pieces
+      s += `<rect x="75.5" y="27" width="9" height="5.4" fill="#e8f0ff"/>`
+         + `<rect x="75.5" y="33.4" width="9" height="5.4" fill="#e8f0ff"/>`
+         + `<rect x="75.5" y="39.8" width="9" height="5.4" fill="#a9cbff"/>`
+         + `<path d="M68 47.2H92L80 61Z" fill="#ff8a5c"/>`
+         + `<rect x="70" y="63.5" width="20" height="1.6" fill="#a9cbff" opacity=".7"/>`;
+      $('#swarm').innerHTML = svg(160, 90, s + pk);
     }
 
     // ---- hover previews. On touch screens they play when the card is mostly on screen.
