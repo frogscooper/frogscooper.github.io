@@ -1,0 +1,71 @@
+/* 34 Orrery: a printed plate of a solar system where every project is a planet. Cream paper, navy
+   ink hairlines, one vermilion accent; Fraunces names. Behind the sheets (bg.js) the planets run on
+   tilted orbits, faster near the sun, each labelled with its project; hovering a project card
+   lights its orbit. The heatmap tile is the "almanac". Loaded after /assets/instrument.css. */
+:root {
+  --paper: rgba(250, 245, 233, .9); --ink: #1b2140; --muted: #6b6f85; --line: rgba(27, 33, 64, .16); --moss: #d24b2a; --leaf: #d24b2a; --pad: rgba(243, 236, 220, .92);
+  --panel: rgba(243, 236, 220, .92); --board: #efe7d6; --deep: #141933; --soft: #3c4262; --red: #d24b2a;
+  --cg-ink: #1b2140; --eye: #1b2140;
+  --f0: #e6dcc6; --f1: #c7c3cf; --f2: #8f93b5; --f3: #4d5590; --f4: #1b2140; --dk: #1b2140;
+  --lang1: #1b2140; --lang2: #d24b2a; --lang3: #4d5590; --lang4: #c9973f; --lang5: #8f93b5; --lang6: #d8cfbb;
+  --slab: "Fraunces", Georgia, serif;
+  --r: 3px;
+}
+html { background: var(--board); color-scheme: light; }
+.d-orrery .pondview { height: 46vh; min-height: 300px; }   /* the plate: the system drawn in the open above the sheets */
+.d-orrery .gh .who, .d-orrery .shelf, .d-orrery .tabs { background: rgba(250, 245, 233, .96); }
+::selection { background: var(--ink); color: #f6f0e2; }
+.bar { background: rgba(239, 231, 214, .85); }
+.btn { background: transparent; color: var(--ink); border-color: var(--ink); }
+.btn.ink { background: var(--ink); color: #f6f0e2; border-color: var(--ink); }
+.btn.ink:hover { background: var(--leaf); border-color: var(--leaf); }
+.seek { background: rgba(210, 75, 42, .07); color: var(--leaf); border-color: rgba(210, 75, 42, .4); }
+.seek::before { animation: none; }
+.filter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #f6f0e2; }
+.filter button[aria-pressed="true"] small { color: #c7c3cf; }
+.strip, .badge { background: var(--deep); color: #f6f0e2; }
+.pr-tag.merged, .os-state.merged { background: var(--ink); color: #f6f0e2; border-color: var(--ink); }
+.repo em { color: var(--leaf); }
+.lang-bar i + i { box-shadow: inset 2px 0 0 #f6f0e2; }
+.fill { background: var(--ink); }
+.play { background: var(--deep); color: #f6f0e2; }
+.stabs button[aria-selected="true"] { color: #f6f0e2; }
+
+.d-orrery :is(.gh .pfp, .gh .nums, .gh .langs, .gh .who, .gh .side, .shelf, .tabs) { box-shadow: 0 1px 0 rgba(27, 33, 64, .05), 0 8px 30px -18px rgba(27, 33, 64, .35); }
+.d-orrery .gh .nums { background: var(--line); }
+.d-orrery .gh .nums div { background: rgba(250, 245, 233, .96); }
+.d-orrery .gh .nums b { font-family: var(--slab); font-weight: 500; letter-spacing: -.01em; }
+.d-orrery .gh .nums .big b { color: var(--leaf); }
+.d-orrery .gh .pfp img { filter: grayscale(1) contrast(1.05); mix-blend-mode: multiply; }
+.d-orrery :is(.gh .who, .gh .side, .gh .langs)::before { font-style: italic; text-transform: none; letter-spacing: .02em; font: italic 500 13px/1 var(--slab); color: var(--muted); }
+.d-orrery .gh .who::before { content: "Plate I. The observer"; }
+.d-orrery .gh .side::before { content: "Almanac, last 13 weeks"; }
+.d-orrery .gh .langs::before { content: "Composition"; }
+.d-orrery .who h1 { font: 700 54px/1 var(--slab); letter-spacing: -.02em; font-variation-settings: "opsz" 144; }
+.d-orrery .who .desc { font: italic 400 19px/1.35 var(--slab); }
+.d-orrery .heat-map text { fill: var(--muted); }
+
+.d-orrery .tabs a { font-family: var(--slab); font-size: 14px; letter-spacing: 0; }
+.d-orrery .tabs a[aria-current] { background: var(--ink); color: #f6f0e2; box-shadow: none; }
+.d-orrery .tabs a:hover { background: rgba(27, 33, 64, .06); }
+
+.d-orrery .sec-head { background: none; border-bottom: 1px solid var(--ink); }
+.d-orrery .sec-head h2 { font: 700 24px/1 var(--slab); letter-spacing: -.01em; text-transform: none; }
+.d-orrery .sec-head h2::before { content: "☉"; width: auto; height: auto; background: none; box-shadow: none; border-radius: 0; margin-right: 10px; color: var(--leaf); font-weight: 400; }
+.d-orrery .sec-head span { font: italic 14px var(--slab); }
+.d-orrery .sec-head a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--leaf); }
+.d-orrery .grid > .card, .d-orrery .duo > div { background: rgba(250, 245, 233, .96); }
+.d-orrery .grid > .card { transition: border-color .2s, box-shadow .2s; }
+.d-orrery .grid > .card.lit { border-color: var(--leaf); box-shadow: 0 0 0 1px var(--leaf); }
+.d-orrery .card .idx::before { content: attr(data-planet) " · "; color: var(--leaf); font-weight: 700; }
+.d-orrery .card h3 { font-weight: 700; }
+.d-orrery a.cover:hover, .d-orrery .card.playing .cover { box-shadow: 0 0 0 1px var(--ink); }
+.d-orrery .duo h3 { font: 500 44px/1 var(--slab); color: var(--leaf); }
+.d-orrery .pad-groups h3 { color: var(--leaf); }
+.d-orrery .pad-groups a { background: transparent; }
+.d-orrery .pad-groups a:hover { background: var(--ink); color: #f6f0e2; border-color: var(--ink); }
+.d-orrery .pad-copy a, .d-orrery .facts a:hover { color: var(--leaf); }
+.d-orrery .bench dt { font-family: var(--slab); }
+.d-orrery .id strong { font-family: var(--slab); }
+.d-orrery .id strong::before { background: none; border: 1.5px solid var(--leaf); width: 6px; height: 6px; }
+@media (max-width: 760px) { .d-orrery .who h1 { font-size: 38px; } }

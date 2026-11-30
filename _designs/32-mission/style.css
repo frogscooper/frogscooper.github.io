@@ -1,0 +1,83 @@
+/* 32 Mission Control: the live Instrument dashboard turned into a flight console. Graphite panels
+   with corner brackets, amber phosphor readouts, a cyan secondary channel, Chakra Petch labels in
+   caps. Behind it (bg.js) a wireframe Earth with orbit ground tracks on a plotting grid, and a
+   mission clock in the bar. Loaded after /assets/instrument.css. */
+:root {
+  --paper: #0d1218; --ink: #e3ecf2; --muted: #6f8293; --line: #1f2a35; --moss: #ffb547; --leaf: #ffb547; --pad: #111820;
+  --panel: #111820; --board: #06090d; --deep: #04070a; --soft: #a9b8c4; --red: #ff5b4a; --cyan: #5fd6e4;
+  --cg-ink: #04070a; --eye: #ffe0a8;
+  --f0: #141d27; --f1: #4a3a1f; --f2: #8a6526; --f3: #d18f30; --f4: #ffb547; --dk: #04070a;
+  --lang1: #ffb547; --lang2: #5fd6e4; --lang3: #d18f30; --lang4: #3c8f9a; --lang5: #8a6526; --lang6: #1f2a35;
+  --slab: "Chakra Petch", "IBM Plex Sans", sans-serif;
+  --r: 2px;
+}
+html { background: var(--board); }
+.btn.ink:hover { background: #ffc978; }
+.seek { background: rgba(255, 181, 71, .08); border-color: rgba(255, 181, 71, .4); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+.seek::before { background: var(--leaf); }
+.btn { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; font-family: var(--mono); }
+
+/* panels get bracketed corners instead of rounded ones */
+.d-mission :is(.gh .pfp, .gh .nums, .gh .langs, .gh .who, .gh .side, .shelf, .tabs, .duo > div, .grid > .card) {
+  border-radius: 2px;
+  background-image:
+    linear-gradient(var(--leaf), var(--leaf)), linear-gradient(var(--leaf), var(--leaf)),
+    linear-gradient(var(--leaf), var(--leaf)), linear-gradient(var(--leaf), var(--leaf)),
+    linear-gradient(var(--leaf), var(--leaf)), linear-gradient(var(--leaf), var(--leaf)),
+    linear-gradient(var(--leaf), var(--leaf)), linear-gradient(var(--leaf), var(--leaf));
+  background-repeat: no-repeat;
+  background-size: 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px;
+  background-position: -1px -1px, -1px -1px, calc(100% + 1px) -1px, calc(100% + 1px) -1px,
+    -1px calc(100% + 1px), -1px calc(100% + 1px), calc(100% + 1px) calc(100% + 1px), calc(100% + 1px) calc(100% + 1px);
+  background-color: color-mix(in srgb, var(--paper) 80%, transparent);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.d-mission .pondview { height: 34vh; }   /* open sky over the console, so the globe shows */
+.d-mission .grid > .card, .d-mission .duo > div { background-color: var(--pad); }
+.d-mission .gh .nums { background-color: var(--line); }
+
+/* station labels */
+.d-mission :is(.gh .who, .gh .side, .gh .langs)::before { font-family: var(--slab); font-weight: 600; letter-spacing: .22em; color: var(--cyan); }
+.d-mission .gh .who::before { content: "CREW · FROGSCOOPER"; }
+.d-mission .gh .side::before { content: "TELEMETRY · 13 WK"; }
+.d-mission .gh .langs::before { content: "PROPELLANT MIX"; }
+.d-mission .who h1 { font: 700 50px/1 var(--slab); text-transform: uppercase; letter-spacing: .02em; }
+.d-mission .who .desc { font-family: var(--mono); font-size: 14.5px; color: var(--soft); }
+.d-mission .who .desc::before { content: "> "; color: var(--leaf); }
+.d-mission .facts dt { font-family: var(--slab); text-transform: uppercase; letter-spacing: .12em; }
+.d-mission .gh .nums b { color: var(--ink); text-shadow: 0 0 10px rgba(255, 181, 71, .15); }
+.d-mission .gh .nums .big b { color: var(--leaf); text-shadow: 0 0 14px rgba(255, 181, 71, .45); }
+.d-mission .nums span { text-transform: uppercase; letter-spacing: .08em; }
+.d-mission .gh .pfp img { filter: grayscale(.6) contrast(1.1) sepia(.35) hue-rotate(-10deg); }
+.d-mission .gh .pfp::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+
+/* mode switches */
+.d-mission .tabs a { font-family: var(--slab); font-weight: 600; text-transform: uppercase; letter-spacing: .16em; }
+.d-mission .tabs a[aria-current] { color: var(--deep); background: var(--leaf); box-shadow: 0 0 12px rgba(255, 181, 71, .35); }
+
+/* sections are stations */
+.d-mission .sec-head { background: linear-gradient(90deg, rgba(95, 214, 228, .08), transparent 60%), var(--pad); border-radius: 0; }
+.d-mission .sec-head h2 { font: 700 13px/1 var(--slab); letter-spacing: .24em; text-transform: uppercase; }
+.d-mission .sec-head h2::before { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: blink 3s steps(1) infinite; }
+.d-mission #pad-h::after { content: " · STN 01"; color: var(--muted); }
+.d-mission #projects-h::after { content: " · STN 02 · PAYLOADS"; color: var(--muted); }
+.d-mission #act-h::after { content: " · STN 03 · DOWNLINK"; color: var(--muted); }
+@keyframes blink { 0%, 92% { opacity: 1; } 93%, 100% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .d-mission .sec-head h2::before { animation: none; } }
+.d-mission .card h3 { font-family: var(--slab); text-transform: uppercase; letter-spacing: .04em; }
+.d-mission .idx { font-family: var(--mono); color: var(--cyan); text-transform: uppercase; letter-spacing: .1em; }
+.d-mission .duo h3 { text-shadow: 0 0 18px rgba(255, 181, 71, .4); }
+.d-mission .strip { border-top: 1px solid var(--line); }
+.d-mission .pad-groups h3 { color: var(--cyan); font-family: var(--slab); letter-spacing: .2em; }
+.d-mission .pad-groups a { border-radius: 2px; font-family: var(--mono); font-size: 12px; }
+.d-mission .pad-groups a:hover { box-shadow: 0 0 10px rgba(255, 181, 71, .25); }
+.d-mission .bench dt { font-family: var(--slab); color: var(--leaf); }
+.fill { background: #3c8f9a; }
+
+/* bar: mission clock (bg.js) */
+.met { display: inline-flex; align-items: baseline; gap: 8px; font: 12px/1 var(--mono); color: var(--leaf); letter-spacing: .06em; margin-right: 8px; }
+.met small { color: var(--muted); font-size: 10px; letter-spacing: .18em; }
+.d-mission .id strong { font-family: var(--slab); text-transform: uppercase; letter-spacing: .12em; }
+.d-mission .id strong::before { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+@media (max-width: 760px) { .met small { display: none; } .d-mission .who h1 { font-size: 36px; } }

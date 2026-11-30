@@ -120,3 +120,14 @@ The design folders are generated. Edit the source, then rebuild:
 
 If you edit content in the live pages after switching, also edit it in `build.py`, or the next
 switch will undo it.
+
+| # | Design | Layout | Field |
+|---|--------|--------|-------|
+| 32 | Mission Control | dashboard | Instrument as a flight console: bracketed graphite panels, amber readouts, a wireframe Earth with orbit tracks, a mission clock |
+| 33 | Deep Field | dashboard | smoked-glass panels; scrolling travels outward past stars and galaxies that redden, with a redshift gauge |
+| 34 | Orrery | dashboard | a printed plate: cream paper, navy ink, one planet per project on Kepler orbits; hovering a card lights its orbit |
+
+32-34 keep the Instrument layout and lay a `style.css` and `bg.js` over it; `python3 _designs/space.py`
+builds their home pages from the live one. 33 Deep Field went live on 2026-11-30 as
+`/assets/deep.css` and `/assets/deep.js`, loaded after `instrument.css` (which still lays the pages
+out; `instrument.js` stays for the social card).
