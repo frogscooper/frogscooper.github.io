@@ -30,7 +30,7 @@ html { background: var(--board); }
 .d-deep .page-head .pfp { align-self: start; width: 132px; height: 132px; border-radius: 50%; border-color: rgba(169, 203, 255, .35); box-shadow: 0 0 30px rgba(120, 160, 255, .22); }
 .d-deep .page-head .avatar { align-self: start; width: 132px; height: 132px; }
 @media (max-width: 760px) { .d-deep .page-head .pfp, .d-deep .page-head .avatar { width: 76px; height: 76px; } }
-.d-deep .who h1 { font: 800 38px/1.05 var(--slab); letter-spacing: -.04em;
+.d-deep .who h1 { font: 700 36px/1.05 "Unbounded", var(--slab); letter-spacing: -.03em;
   background: linear-gradient(100deg, #ffffff 30%, #a9cbff 70%, #ff8a5c); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .d-deep .who .desc { font-size: 17.5px; }
 .d-deep .lang-bar { border-radius: 999px; height: 8px; }
@@ -61,7 +61,7 @@ html { background: var(--board); }
 .zgauge .rail i { position: absolute; left: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #fff; }
 .zgauge b { color: var(--ink); font-weight: 700; font-size: 12px; letter-spacing: 0; }
 @media (max-width: 1180px) { .zgauge { display: none; } }
-@media (max-width: 760px) { .d-deep .who h1 { font-size: 29px; } .d-deep.page-home .shelf + .shelf { margin-top: 14vh; } }
+@media (max-width: 760px) { .d-deep .who h1 { font-size: 27px; } .d-deep.page-home .shelf + .shelf { margin-top: 14vh; } }
 
 /* the home page's short Lilypad: every tool link folds behind "all tools" */
 .pad-more { margin-top: 18px; }
