@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/assets/pond.css?v=13">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Syne:wght@600;700;800&amp;display=swap">
   <link rel="stylesheet" href="/assets/instrument.css?v=7">
-  <link rel="stylesheet" href="/assets/deep.css?v=4">
+  <link rel="stylesheet" href="/assets/deep.css?v=5">
 </head>
 <body class="d-instrument d-deep page-home">
   <a class="skip" href="#main">Skip to content</a>
@@ -196,9 +196,9 @@
           <div class="links"><a href="https://github.com/frogscooper/grch-procedural-gen">Source ↗</a><a href="/research/">Research →</a><button type="button" class="run" hidden>Run it live ▶</button></div>
         </article>
 
-        <article class="card" data-preview="swarm" data-tags="python">
+        <article class="card" data-tags="python">
           <a class="cover" href="https://github.com/frogscooper/cbtorrent" aria-label="cbtorrent">
-            <div class="art swarm" id="swarm"></div>
+            <div class="art swarm"><img src="/assets/cbtorrent-logo.svg" alt="" width="490" height="440"></div>
             <div class="strip"><b>ml peer selection</b><span class="len">python</span></div>
           </a>
           <span class="idx">Python · 2026</span>
@@ -420,30 +420,6 @@
     const FULL = CAST.map(c => c[1]).join('').trimEnd(), code = $('#once-code');
     code.innerHTML = paint(FULL);
 
-    // ---- cbtorrent: a torrent mark, drawn here. A ring of eight peers round a download arrow cut
-    //      into pieces: the top pieces are in (lit), the last one is still arriving (orange). On hover,
-    //      pieces fly in from the peers the client picked.
-    {
-      const C = [80, 45], R = 31, peers = Array.from({ length: 8 }, (_, k) => {
-        const a = k / 8 * Math.PI * 2 - Math.PI / 2;
-        return [C[0] + Math.cos(a) * R, C[1] + Math.sin(a) * R];
-      });
-      let s = `<circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="none" stroke="#2c3350" stroke-width="1"/>`
-            + `<circle cx="${C[0]}" cy="${C[1]}" r="${R - 7}" fill="#0b1024" stroke="#a9cbff" stroke-width="1.4"/>`, pk = '';
-      peers.forEach((p, k) => {
-        const good = k % 3 !== 1;
-        s += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="${good ? '#a9cbff' : '#0b0f1e'}" stroke="${good ? '#e8f0ff' : '#5d6a91'}" stroke-width=".6"/>`;
-        if (good) pk += `<rect class="pkt" x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#ffffff" style="offset-path:path('M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${C[0]} ${C[1]}');animation-delay:${(k * .2).toFixed(2)}s"/>`;
-      });
-      // the arrow: three shaft pieces and a head, with hairline gaps between pieces
-      s += `<rect x="75.5" y="27" width="9" height="5.4" fill="#e8f0ff"/>`
-         + `<rect x="75.5" y="33.4" width="9" height="5.4" fill="#e8f0ff"/>`
-         + `<rect x="75.5" y="39.8" width="9" height="5.4" fill="#a9cbff"/>`
-         + `<path d="M68 47.2H92L80 61Z" fill="#ff8a5c"/>`
-         + `<rect x="70" y="63.5" width="20" height="1.6" fill="#a9cbff" opacity=".7"/>`;
-      $('#swarm').innerHTML = svg(160, 90, s + pk);
-    }
-
     // ---- hover previews. On touch screens they play when the card is mostly on screen.
     const PREVIEW = {
       lily(card) {
@@ -483,7 +459,6 @@
         let iv; if (touch) { let f = 0; iv = setInterval(() => { f = (f + .25) % 1; set(f + .01); }, 900); }
         return () => { cv.removeEventListener('pointermove', move); clearInterval(iv); bar.style.width = '0'; imgs.forEach((im, k) => im.classList.toggle('on', k === 0)); };
       },
-      swarm() { return () => {}; },
     };
     const start = c => { if (c._on) return; c._on = true; c.classList.add('playing'); c._stop = PREVIEW[c.dataset.preview](c); };
     const stop = c => { if (!c._on) return; c._on = false; c.classList.remove('playing'); c._stop && c._stop(); };
