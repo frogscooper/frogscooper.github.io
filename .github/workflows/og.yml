@@ -1,0 +1,67 @@
+name: Rebuild social preview card
+
+# Re-renders assets/og.png (scripts/og.py) when my GitHub profile picture changes, or when the card
+# itself is edited. The avatar's hash is kept in assets/og-avatar.sha256; the scheduled run compares
+# against it and does nothing if the photo is the same. Every page's og:image / twitter:image URL
+# gets ?v=<hash of the new png>, so link previews that cache by URL pick up the new card.
+on:
+  schedule:
+    - cron: '41 */6 * * *'   # every 6 hours
+  push:
+    branches: [main]
+    paths: ['_designs/og/**', 'scripts/og.py']
+  workflow_dispatch:         # Actions tab > Run workflow, to force a rebuild
+
+permissions:
+  contents: write
+
+# same group as contrib.yml and prs.yml so they never push to main at once
+concurrency:
+  group: contrib
+  cancel-in-progress: false
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Has the profile picture changed?
+        id: avatar
+        run: |
+          new=$(curl -fsSL --retry 3 --retry-delay 5 'https://avatars.githubusercontent.com/u/187351941?s=460' | sha256sum | cut -c1-64)
+          old=$(cat assets/og-avatar.sha256 2>/dev/null || true)
+          echo "sha=$new" >> "$GITHUB_OUTPUT"
+          if [ "$new" = "$old" ] && [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "same photo, nothing to do"
+            echo "build=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Render the card
+        if: steps.avatar.outputs.build == 'yes'
+        run: python3 scripts/og.py
+
+      - name: Point every page at the new image
+        if: steps.avatar.outputs.build == 'yes'
+        run: |
+          echo "${{ steps.avatar.outputs.sha }}" > assets/og-avatar.sha256
+          v=$(sha256sum assets/og.png | cut -c1-8)
+          grep -rlE --include='*.html' 'assets/og\.png\?v=' . | grep -v '_designs/' \
+            | xargs -r sed -i -E "s#assets/og\.png\?v=[0-9a-z]+#assets/og.png?v=$v#g"
+
+      - name: Commit if changed
+        if: steps.avatar.outputs.build == 'yes'
+        run: |
+          git add assets/og-avatar.sha256
+          git add -u
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rebuild the social preview card"
+          git pull --rebase
+          git push

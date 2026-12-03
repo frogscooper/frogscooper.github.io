@@ -1,7 +1,9 @@
 name: Refresh contribution heatmap
 
 # Pulls the public contribution calendar for frogscooper and rewrites assets/contrib.json
-# (read by assets/contrib.js), plus the language mix in assets/langs.json (read by assets/langs.js). Only commits when the numbers actually changed.
+# (read by assets/contrib.js), the language mix in assets/langs.json (read by assets/langs.js), and the
+# "shipped" line on the home card (scripts/stats.py: tests and PyPI downloads, kept in assets/stats.json).
+# Only commits when the numbers actually changed.
 on:
   schedule:
     - cron: '23 */4 * * *'   # every 4 hours, at :23 to stay off the top-of-hour rush
@@ -32,14 +34,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/langs.py
 
+      - name: Count tests and PyPI downloads
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/stats.py index.html
+
       - name: Commit if changed
         run: |
-          if git diff --quiet -- assets/contrib.json assets/langs.json; then
+          if git diff --quiet -- assets/contrib.json assets/langs.json assets/stats.json index.html; then
             echo "no change"
             exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/contrib.json assets/langs.json
+          git add assets/contrib.json assets/langs.json assets/stats.json index.html
           git commit -m "Refresh contribution data"
+          git pull --rebase
           git push
