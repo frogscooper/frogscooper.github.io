@@ -44,6 +44,9 @@
   for (let i = 0; i < 170; i++) objs.push({ star: false, x: rnd(), y: rnd(), d: rnd() ** 2.2, k: Math.floor(rnd() * 3), rot: rnd() * 6.28, m: rnd() });
 
   let W = 0, H = 0, dpr = 1, raf = 0, t0 = performance.now();
+  // the field follows its own eased copy of the scroll position, so it glides even when the page
+  // jumps (smooth scrolling off: a wheel notch moves the page ~100px in one frame)
+  let pos = scrollY, glide = 0;
   const fit = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
     const b = c.getBoundingClientRect(); W = b.width; H = b.height;
@@ -52,7 +55,7 @@
   };
   const depth = () => {
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    return Math.min(1, scrollY / max);
+    return Math.min(1, Math.max(0, pos / max));
   };
 
   // the gauge
@@ -72,7 +75,7 @@
     sky.addColorStop(0, `rgb(${top})`); sky.addColorStop(1, `rgb(${bot})`);
     g.globalCompositeOperation = 'source-over'; g.fillStyle = sky; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'lighter';
-    const travel = scrollY;
+    const travel = pos;
     for (const o of objs) {
       const par = .04 + o.d * .9;                   // near things slide faster
       const span = H + 120;
@@ -107,7 +110,13 @@
   }
 
   const loop = () => { draw(); raf = (!reduce && !document.hidden) ? setTimeout(() => requestAnimationFrame(loop), 66) : 0; };
-  addEventListener('scroll', () => requestAnimationFrame(draw), { passive: true });
+  const follow = () => {
+    const d = scrollY - pos;
+    pos = (reduce || Math.abs(d) < .5) ? scrollY : pos + d * .16;
+    draw();
+    glide = pos !== scrollY ? requestAnimationFrame(follow) : 0;
+  };
+  addEventListener('scroll', () => { if (!glide) glide = requestAnimationFrame(follow); }, { passive: true });
   addEventListener('resize', fit);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !raf) loop(); });
   fit(); loop();
