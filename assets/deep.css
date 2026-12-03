@@ -76,3 +76,21 @@ html { background: var(--board); }
 /* no tile eyebrows, no section z-labels, no ping on the internship pill */
 .d-deep :is(.gh .who, .gh .side, .gh .langs, .page-head .who)::before { content: none; }
 .d-deep .seek::before, .d-deep .page-head .crumb { display: none; }
+
+/* phones: one column. The photo moves into the profile card's top-right corner (same grid area,
+   drawn over it) and the name block shrinks to sit beside it; the contributions calendar is dropped,
+   the stats tiles below carry the same numbers. */
+@media (max-width: 760px) {
+  .d-deep .prof.gh { grid-template-columns: minmax(0, 1fr); grid-template-areas: "who" "nums" "langs"; }
+  .d-deep .gh .side { display: none; }
+  .d-deep .gh .pfp { grid-area: who; z-index: 1; justify-self: end; align-self: start; width: var(--pfp-m); height: var(--pfp-m); margin: 18px 14px 0 0; }
+  .d-deep .prof.gh { --pfp-m: clamp(104px, 34vw, 140px); }
+  .d-deep .gh .who { padding-top: 20px; }
+  .d-deep .gh .who-head { flex-direction: column; flex-wrap: nowrap; gap: 10px; min-height: calc(var(--pfp-m) + 2px); padding-right: calc(var(--pfp-m) + 10px); }
+  .d-deep .gh .who h1 { font-size: clamp(19px, 5.6vw, 26px); }
+  .d-deep .gh .handle { font-size: 11px; margin-top: 6px; }
+  .d-deep .gh .who-acts { align-items: flex-start; gap: 7px; }
+  .d-deep .gh .seek { font-size: 10.5px; padding: 4px 9px; }
+  .d-deep .gh .acts { gap: 6px; }
+  .d-deep .gh .acts .btn { font-size: 12px; padding: 5px 12px; }
+}
