@@ -2,7 +2,7 @@ name: Refresh contribution heatmap
 
 # Pulls the public contribution calendar for frogscooper and rewrites assets/contrib.json
 # (read by assets/contrib.js), the language mix in assets/langs.json (read by assets/langs.js), and the
-# "shipped" line on the home card (scripts/stats.py: tests and PyPI downloads, kept in assets/stats.json).
+# PyPI downloads on the home card (scripts/stats.py, kept in assets/stats.json).
 # Only commits when the numbers actually changed.
 on:
   schedule:
@@ -34,7 +34,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/langs.py
 
-      - name: Count tests and PyPI downloads
+      - name: Count PyPI downloads
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/stats.py index.html
