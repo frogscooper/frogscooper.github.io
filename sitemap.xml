@@ -9,9 +9,13 @@
   <url><loc>https://frogscooper.dev/research/</loc></url>
   <!-- blog:start -->
   <url><loc>https://frogscooper.dev/blog/</loc></url>
+  <url><loc>https://frogscooper.dev/blog/porting-cbtorrent-dataplane-to-windows.html</loc></url>
   <url><loc>https://frogscooper.dev/blog/hello.html</loc></url>
+  <url><loc>https://frogscooper.dev/blog/tag/cbtorrent/</loc></url>
   <url><loc>https://frogscooper.dev/blog/tag/meta/</loc></url>
   <url><loc>https://frogscooper.dev/blog/tag/site/</loc></url>
+  <url><loc>https://frogscooper.dev/blog/tag/windows/</loc></url>
+  <url><loc>https://frogscooper.dev/blog/tag/zig/</loc></url>
   <!-- blog:end -->
   <url><loc>https://frogscooper.dev/projects/</loc></url>
   <url><loc>https://frogscooper.dev/slime/</loc></url>
