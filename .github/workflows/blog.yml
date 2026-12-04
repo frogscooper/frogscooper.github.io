@@ -1,0 +1,45 @@
+name: Build devblog
+
+# Renders blog/_src/*.md into blog/*.html, the index and the tag pages (scripts/blog.py),
+# and keeps every page's nav in sync (scripts/nav.py). Only commits when the output changed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'blog/_src/**'
+      - 'blog/_post.html'
+      - 'blog/_index.html'
+      - 'scripts/blog.py'
+      - 'scripts/nav.py'
+  workflow_dispatch:         # Actions tab > Run workflow, for a manual rebuild
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contrib
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Render posts
+        run: |
+          python3 scripts/blog.py
+          python3 scripts/nav.py
+
+      - name: Commit if changed
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build devblog"
+          git pull --rebase
+          git push

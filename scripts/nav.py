@@ -13,14 +13,20 @@ NAV = [
     ('Projects', '/projects/'),
     ('Open Source', '/open-source/'),
     ('Research', '/research/'),
+    ('Blog', '/blog/'),
     ('Contact', '/contact/'),
     ('Lilypad', 'https://lilypad.frogscooper.dev'),
     ('GitHub', 'https://github.com/frogscooper'),
 ]
 
+def current(here, href):
+    # a tab stays current for its whole section (/blog/post.html still marks Blog),
+    # except Home, which would otherwise mark every page
+    return href == here or (href != '/' and here.startswith(href))
+
 def tabs(here):
     ind, cur = ' ' * 8, ' aria-current="page"'
-    return '\n' + ''.join(f'{ind}<a href="{h}"{cur if h == here else ""}>{l}</a>\n'
+    return '\n' + ''.join(f'{ind}<a href="{h}"{cur if current(here, h) else ""}>{l}</a>\n'
                           for l, h in NAV if not h.startswith('http')) + ind[:-2]
 
 def links():
@@ -32,21 +38,25 @@ def fill(s, start, end, inner, path):
     assert n == 1, f'{path}: expected one {start}'
     return s2
 
-root = sys.argv[1] if len(sys.argv) > 1 else '.'
-for dirpath, dirs, files in os.walk(root):
-    dirs[:] = [d for d in dirs if not d.startswith(('.', '_')) and d != 'node_modules']
-    for f in sorted(files):
-        if not f.endswith('.html'):
-            continue
-        path = os.path.join(dirpath, f)
-        s = open(path, encoding='utf-8').read()
-        if '<!-- nav:start -->' not in s:
-            continue
-        rel = os.path.relpath(path, root).replace(os.sep, '/')
-        here = '/' + rel[:-len('index.html')] if rel.endswith('index.html') else '/' + rel
-        s2 = fill(s, '<!-- nav:start -->', '<!-- nav:end -->', tabs(here), path)
-        if '<!-- links:start -->' in s2:
-            s2 = fill(s2, '<!-- links:start -->', '<!-- links:end -->', links(), path)
-        if s2 != s:
-            open(path, 'w', encoding='utf-8', newline='\n').write(s2)
-        print(rel, 'updated' if s2 != s else 'unchanged')
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 else '.'
+    for dirpath, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if not d.startswith(('.', '_')) and d != 'node_modules']
+        for f in sorted(files):
+            if f.startswith('_') or not f.endswith('.html'):
+                continue
+            path = os.path.join(dirpath, f)
+            s = open(path, encoding='utf-8').read()
+            if '<!-- nav:start -->' not in s:
+                continue
+            rel = os.path.relpath(path, root).replace(os.sep, '/')
+            here = '/' + rel[:-len('index.html')] if rel.endswith('index.html') else '/' + rel
+            s2 = fill(s, '<!-- nav:start -->', '<!-- nav:end -->', tabs(here), path)
+            if '<!-- links:start -->' in s2:
+                s2 = fill(s2, '<!-- links:start -->', '<!-- links:end -->', links(), path)
+            if s2 != s:
+                open(path, 'w', encoding='utf-8', newline='\n').write(s2)
+            print(rel, 'updated' if s2 != s else 'unchanged')
+
+if __name__ == '__main__':
+    main()
