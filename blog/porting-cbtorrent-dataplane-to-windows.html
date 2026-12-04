@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <title>Porting cbtorrent&#x27;s Zig dataplane to Windows | frogscooper</title>
+  <meta name="description" content="What it took to get the native data plane running natively on Windows, from 64-bit socket handles to reparse-point-safe storage I/O.">
+  <link rel="canonical" href="https://frogscooper.dev/blog/porting-cbtorrent-dataplane-to-windows.html">
+  <link rel="icon" type="image/svg+xml" href="/assets/frog.svg">
+  <meta name="theme-color" content="#020308">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="frogscooper">
+  <meta property="og:title" content="Porting cbtorrent&#x27;s Zig dataplane to Windows | frogscooper">
+  <meta property="og:description" content="What it took to get the native data plane running natively on Windows, from 64-bit socket handles to reparse-point-safe storage I/O.">
+  <meta property="og:url" content="https://frogscooper.dev/blog/porting-cbtorrent-dataplane-to-windows.html">
+  <meta property="og:image" content="https://frogscooper.dev/assets/og.png?v=1e1d2864">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="frogscooper: profile photo beside project covers for Lilypad, once and GRCH. frogscooper.dev">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Porting cbtorrent&#x27;s Zig dataplane to Windows | frogscooper">
+  <meta name="twitter:description" content="What it took to get the native data plane running natively on Windows, from 64-bit socket handles to reparse-point-safe storage I/O.">
+  <meta name="twitter:image" content="https://frogscooper.dev/assets/og.png?v=1e1d2864">
+  <meta name="twitter:image:alt" content="frogscooper: profile photo beside project covers for Lilypad, once and GRCH. frogscooper.dev">
+  <meta name="google-adsense-account" content="ca-pub-9008261213236010">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Syne:wght@600;700;800&amp;family=Unbounded:wght@700&amp;display=swap">
+  <link rel="stylesheet" href="/assets/pond.css?v=15">
+  <link rel="stylesheet" href="/assets/instrument.css?v=7">
+  <link rel="stylesheet" href="/assets/deep.css?v=7">
+  <link rel="stylesheet" href="/assets/blog.css?v=1">
+</head>
+<body class="d-instrument d-deep page-blog">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="wrap">
+      <a class="id" href="/"><strong>frogscooper</strong><span>software</span></a>
+      <div class="bar-r">
+        <!-- links:start -->
+        <a class="ext" href="https://lilypad.frogscooper.dev">Lilypad ↗</a>
+        <a class="ext" href="https://github.com/frogscooper">GitHub ↗</a>
+      <!-- links:end -->
+      </div>
+    </div>
+  </header>
+
+  <div class="pondview" aria-hidden="true"></div>
+
+  <div class="wrap top">
+    <section class="profile page-head" aria-labelledby="page-h">
+      <div class="prof">
+        <a class="pfp" href="https://github.com/frogscooper" aria-label="frogscooper on GitHub"><img src="https://avatars.githubusercontent.com/u/187351941?s=152" alt="" width="76" height="76"></a>
+        <div class="who">
+          <span class="crumb">frogscooper / blog /</span>
+          <h1 id="page-h">Porting cbtorrent&#x27;s Zig dataplane to Windows</h1>
+          <p><time datetime="2026-12-04">dec 04 2026</time> · cbtorrent, zig, windows</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Primary">
+        <!-- nav:start -->
+        <a href="/">Home</a>
+        <a href="/projects/">Projects</a>
+        <a href="/open-source/">Open Source</a>
+        <a href="/research/">Research</a>
+        <a href="/contact/">Contact</a>
+        <a href="/blog/" aria-current="page">Blog</a>
+      <!-- nav:end -->
+      </nav>
+    </section>
+  </div>
+
+  <main id="main" class="wrap">
+    <article class="shelf">
+      <div class="sec-head"><h2>Porting cbtorrent&#x27;s Zig dataplane to Windows</h2><time datetime="2026-12-04">dec 04 2026</time></div>
+      <div class="post-body">
+<p>cbtorrent is made of two languages, Python and Zig. Right now Python calls the shots: it decides which piece to claim, from whom, and when to steal. FlowNet, the adaptive ML at the heart of cbtorrent, is also written in Python. A Zig data layer (the dataplane) handles the data processing: sockets, framing, block assembly, SHA-1, positional disk I/O, and so on. To the uninitiated that's nothing special. To the miserable lot among us who have had to port something to Windows, it's a pain all too familiar.</p>
+<p>0.4.0 shipped the first Windows native build. 0.4.1 brought it to parity. Between those two releases I hit almost every cross-platform trap I know of.</p>
+<h2>a SOCKET is not a file descriptor</h2>
+<p>On POSIX, a socket is an <code>int</code>. On Windows, a socket is a <code>SOCKET</code>: a pointer-sized handle, 64 bits on modern Windows. My C ABI originally took <code>cb_conn_new(fd: i32, ...)</code>, which silently truncates handles above 2^31. The fix is one line of Zig (<code>fd: i64</code>, then <code>@ptrFromInt</code>), but changing anything ABI-related generally means changing <em>everything</em> ABI-related: every caller, the Python <code>ctypes</code> signature, and the ABI version constant all have to move in concert. I ended up bumping the ABI twice, to 13.</p>
+<h2>the event loop is completely different</h2>
+<p>Windows' default asyncio loop is <code>ProactorEventLoop</code> (IOCP), and it has no <code>add_reader</code>/<code>add_writer</code>. Everything in <code>native.py</code> that registered a raw descriptor with the loop was written for POSIX. I had to add <code>_SocketPoller</code>: one background thread runs <code>select()</code> over the registered handles and schedules callbacks back onto the loop with <code>call_soon_threadsafe</code>. Each ready handle has to be disarmed while its callback is pending, otherwise <code>select()</code> chews up 100% of a CPU core.</p>
+<p>Storage safety rules are one of the things you don't want to weaken when porting to a new platform. Nothing gets written before its SHA-1 matches, every path component is opened without following links, and writable files must be regular files with a single hard link. On POSIX that's <code>openat</code> with <code>O_NOFOLLOW</code> plus a <code>fstat</code>.</p>
+<p>Windows does have the tools for this, thankfully: <code>CreateFileW</code> with <code>FILE_FLAG_OPEN_REPARSE_POINT</code>, a component-by-component walk using directory handles, and <code>GetFileInformationByHandle</code> to check reparse points, file type, link count and size. Positional I/O is <code>OVERLAPPED</code> + <code>ReadFile</code>/<code>WriteFile</code> + <code>GetOverlappedResult</code> instead of <code>pread</code>/<code>pwrite</code>. The API surface is completely dissimilar, and it made the past couple of days very bleak. I'd be doomed without Windows CI.</p>
+<h2>self-pipes</h2>
+<p>Two native services wake Python through a pipe: the reactor thread (one byte when a connection is ready) and the async write pool (one byte per completion batch). Windows has no portable <code>pipe()</code> that's plug-and-play for my needs, and the Proactor loop can't watch a pipe fd anyway.</p>
+<p>I ended up introducing a <code>NotifyFd</code> abstraction in the Zig core: a pipe on POSIX, and a non-blocking loopback TCP socket pair on Windows. The reactor thread gained a <code>WSAPoll</code> implementation, same structure as the <code>poll</code> path but over <code>SOCKET</code>s, with no <code>fd_set</code> size limit to work around. Hashing was solved with the Win32 path walk and overlapped reads, so the Python hasher doesn't have to run on Windows.</p>
+<h2>where that leaves us</h2>
+<p>0.4.1 has the Windows core running the reactor thread, native create hashing, and the async write pool, with both x64 and arm64 wheels (a wheel is just a release target for a certain platform). The Windows CI job runs the native test suite, so I don't skip over reactor tests.</p>
+<p>If you're interested in cbtorrent and where it's headed, it's public at <a href="https://github.com/frogscooper/cbtorrent">frogscooper/cbtorrent</a>. The native core is in <code>native/src/</code>, and <code>docs/PR_NOTES.md</code> has short AI-produced notes on each of the changes.</p>
+      </div>
+      <div class="post-foot">
+        <span class="post-tags"><a class="tag" href="/blog/tag/cbtorrent/">cbtorrent</a> <a class="tag" href="/blog/tag/zig/">zig</a> <a class="tag" href="/blog/tag/windows/">windows</a></span>
+        <a href="/blog/">← all posts</a>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap"><span>frogscooper · software</span><div><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a><a href="https://lilypad.frogscooper.dev">Lilypad</a><a href="mailto:frogscooper@posteo.no">Email</a><a href="https://github.com/frogscooper">GitHub</a></div></div>
+  </footer>
+
+  <script src="/assets/deep.js?v=2" defer></script>
+  <script src="/assets/pond.js?v=3" defer></script>
+</body>
+</html>
