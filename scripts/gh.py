@@ -1,6 +1,6 @@
 # GitHub bits baked into the home profile card:
 #   python3 scripts/gh.py index.html
-# Runs every 4h from .github/workflows/prs.yml, or by hand. Public REST API, no token needed
+# Runs every 2h from .github/workflows/prs.yml, or by hand. Public REST API, no token needed
 # (uses GITHUB_TOKEN if set).
 #   <!-- merged:start/end -->    the most-starred repos I don't own that merged a PR of mine
 #   <!-- gh-repos:start/end -->  my public non-fork repo count

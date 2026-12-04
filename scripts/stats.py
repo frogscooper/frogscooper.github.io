@@ -1,6 +1,6 @@
 # PyPI downloads on the home profile card ("shipped" line):
 #   python3 scripts/stats.py index.html
-# Runs every 4h from .github/workflows/contrib.yml, or by hand. Fills <!-- downloads:start/end -->.
+# Runs every 2h from .github/workflows/contrib.yml, or by hand. Fills <!-- downloads:start/end -->.
 # pypistats only keeps 180 days, so every day it has is merged into assets/stats.json and the total is
 # summed from there; the count keeps growing past 180 days. Mirror downloads are left out.
 import html, json, os, re, sys, urllib.request
