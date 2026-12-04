@@ -27,7 +27,7 @@
   <meta name="twitter:image" content="https://frogscooper.dev/assets/og.png?v=1e1d2864">
   <meta name="twitter:image:alt" content="frogscooper: profile photo beside project covers for Lilypad, once and GRCH. frogscooper.dev">
   <meta name="google-adsense-account" content="ca-pub-9008261213236010">
-  <link rel="stylesheet" href="/assets/pond.css?v=13">
+  <link rel="stylesheet" href="/assets/pond.css?v=14">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Syne:wght@600;700;800&amp;family=Unbounded:wght@700&amp;display=swap">
   <link rel="stylesheet" href="/assets/instrument.css?v=7">
   <link rel="stylesheet" href="/assets/deep.css?v=7">
@@ -103,6 +103,7 @@
       <nav class="tabs" aria-label="Primary">
         <!-- nav:start -->
         <a href="/" aria-current="page">Home</a>
+        <a href="/projects/">Projects</a>
         <a href="/open-source/">Open Source</a>
         <a href="/research/">Research</a>
         <a href="/contact/">Contact</a>
@@ -114,10 +115,9 @@
 
   <main id="main" class="wrap">
     <section class="shelf" id="projects" aria-labelledby="projects-h">
-      <div class="sec-head"><h2 id="projects-h">Projects</h2><span id="hint">hover a cover to run it</span></div>
+      <div class="sec-head"><h2 id="projects-h">Pins</h2><span id="hint">hover a cover to run it</span><a href="/projects/">All projects →</a></div>
 
-      <!-- Newest first. data-tags drives the filter chips; past 9 the rest fold behind "show all". -->
-      <div class="filter" id="filter" role="toolbar" aria-label="Filter projects" hidden></div>
+      <!-- Newest first. Pinned projects; the full list is on /projects/. -->
       <div class="grid" id="grid">
         <article class="card" id="lilypad" data-preview="lily" data-tags="web">
           <a class="cover" href="https://lilypad.frogscooper.dev" aria-label="Lilypad">
@@ -211,7 +211,6 @@
         </article>
 
       </div>
-      <div class="more" id="more" hidden><button type="button" class="btn">show all <span></span></button></div>
     </section>
 
     <section class="shelf pad" id="lilypad-tools" aria-labelledby="pad-h">
@@ -332,30 +331,10 @@
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 
-    // ---- project grid: filter chips from data-tags, and past SHOW the rest fold behind "show all"
+    // ---- project grid: the pinned projects, newest first
     {
-      const SHOW = 9, grid = $('#grid'), cards = [...grid.children], bar = $('#filter'), more = $('#more');
+      const cards = [...$('#grid').children];
       document.querySelectorAll('.n-projects').forEach(n => { n.textContent = cards.length; });
-      const count = {};
-      cards.forEach(c => c.dataset.tags.split(' ').forEach(t => { count[t] = (count[t] || 0) + 1; }));
-      let tag = 'all', open = false;
-      const apply = () => {
-        const hit = cards.filter(c => tag === 'all' || c.dataset.tags.split(' ').includes(tag));
-        cards.forEach(c => c.classList.toggle('out', !hit.includes(c)));
-        hit.forEach((c, i) => c.classList.toggle('folded', !open && i >= SHOW));
-        more.hidden = open || hit.length <= SHOW;
-        $('span', more).textContent = hit.length;
-        bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tag === tag)));
-      };
-      // Chips only earn their place once there is something to filter.
-      if (cards.length > 4) {
-        bar.innerHTML = [['all', cards.length], ...Object.entries(count).sort((a, b) => b[1] - a[1])]
-          .map(([t, n]) => `<button type="button" data-tag="${t}">${t}<small>${n}</small></button>`).join('');
-        bar.hidden = false;
-        bar.onclick = e => { const b = e.target.closest('button'); if (b) { tag = b.dataset.tag; apply(); } };
-      }
-      $('button', more).onclick = () => { open = true; apply(); };
-      apply();
     }
 
     // ---- GRCH: the real generator (Rust to wasm) runs in the card on request; nothing loads before.

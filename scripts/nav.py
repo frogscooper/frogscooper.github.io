@@ -10,6 +10,7 @@ import os, re, sys
 
 NAV = [
     ('Home', '/'),
+    ('Projects', '/projects/'),
     ('Open Source', '/open-source/'),
     ('Research', '/research/'),
     ('Contact', '/contact/'),
