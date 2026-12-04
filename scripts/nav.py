@@ -13,8 +13,8 @@ NAV = [
     ('Projects', '/projects/'),
     ('Open Source', '/open-source/'),
     ('Research', '/research/'),
-    ('Blog', '/blog/'),
     ('Contact', '/contact/'),
+    ('Blog', '/blog/'),
     ('Lilypad', 'https://lilypad.frogscooper.dev'),
     ('GitHub', 'https://github.com/frogscooper'),
 ]
