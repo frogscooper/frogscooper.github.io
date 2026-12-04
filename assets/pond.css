@@ -224,6 +224,7 @@ a.cover:hover, .card.playing .cover { transform: translate(-2px, -2px); box-shad
 /* ---- research: its own shelf, one row per paper */
 .papers { display: grid; gap: 22px; }
 .paper-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; align-items: start; }
+.paper-row.solo { grid-template-columns: minmax(0, 1fr); }
 .paper-row + .paper-row { border-top: 1px solid var(--line); padding-top: 22px; }
 .thumb { position: relative; display: grid; place-items: end center; aspect-ratio: 4 / 3; overflow: hidden; background: #efe6da; border: 1px solid var(--ink); padding-top: 10%; }
 .thumb .sheet { width: 70%; }
