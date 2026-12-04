@@ -6,7 +6,7 @@ name: Refresh contribution heatmap
 # Only commits when the numbers actually changed.
 on:
   schedule:
-    - cron: '23 */4 * * *'   # every 4 hours, at :23 to stay off the top-of-hour rush
+    - cron: '23 */2 * * *'   # every 2 hours, at :23 to stay off the top-of-hour rush
   workflow_dispatch:         # Actions tab > Run workflow, for a manual refresh
 
 permissions:

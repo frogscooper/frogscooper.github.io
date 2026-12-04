@@ -1,7 +1,7 @@
 // Refresh the open source PR lists in the browser, so they are current on every load.
-// Same query and markup as scripts/prs.py, which bakes the fallback rows every 4h.
+// Same query and markup as scripts/prs.py, which bakes the fallback rows every 2h.
 // Replaces the rows between <!-- prs:start/end --> (home, latest 4), <!-- last-merged:start/end -->
-// (home profile card) and <!-- prs-all:start/end -->
+// and <!-- oss:start/end --> (home profile card) and <!-- prs-all:start/end -->
 // (open-source page, all) only on a good, non-empty response that differs. Errors, rate
 // limits (search allows 10/min without a token) and empty results leave the baked rows alone.
 (() => {
@@ -78,6 +78,22 @@
       pull_request: { merged_at: it.pull_request && it.pull_request.merged_at } }));
   };
 
+  const oss = async (items) => {  // profile card: "15 PRs · 6 merged · 7 in review · 7 repos, 439k★ combined"
+    if (!between('oss')) return;
+    const states = items.map((it) => (it.pull_request && it.pull_request.merged_at ? 'merged' : it.state));
+    const names = [...new Set(items.map((it) => it.repository_url.split('/repos/')[1]))].sort();
+    const repos = await Promise.all(names.map((n) => fetch(`https://api.github.com/repos/${n}`,
+      { headers: { Accept: 'application/vnd.github+json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+    if (repos.some((r) => !r)) return;  // rate limit or error: keep the baked line
+    const total = repos.reduce((n, r) => n + r.stargazers_count, 0);
+    const k = total >= 10000 ? `${(total / 1000).toFixed(0)}k` : total.toLocaleString('en-US');
+    const q = encodeURIComponent(`is:pr author:${USER} -user:${USER}`);
+    fill('oss', `<a href="https://github.com/search?type=pullrequests&amp;q=${q}">${items.length} PRs</a>` +
+      ` &middot; ${states.filter((s) => s === 'merged').length} merged` +
+      ` &middot; ${states.filter((s) => s === 'open').length} in review` +
+      ` &middot; ${names.length} repos, ${k}&#9733; combined`);
+  };
+
   const load = async () => {
     try {
       const c = JSON.parse(sessionStorage.getItem(KEY) || 'null');
@@ -94,5 +110,6 @@
     fill('prs-all', block(items.map(rowAll), 8));
     const lm = lastMerged(items);
     if (lm) fill('last-merged', lm);
+    oss(items).catch(() => {});
   }).catch(() => {});
 })();

@@ -1,6 +1,6 @@
 # Refresh the open source PR lists:
 #   python3 scripts/prs.py index.html open-source/index.html
-# Runs every 4h from .github/workflows/prs.yml, or by hand.
+# Runs every 2h from .github/workflows/prs.yml, or by hand.
 # Reads GitHub's public search API (no token needed, uses GITHUB_TOKEN if set). Only PRs to
 # repos not owned by frogscooper, newest first.
 #   index.html: the latest N, between <!-- prs:start --> and <!-- prs:end -->, and the most
