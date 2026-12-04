@@ -83,19 +83,13 @@ def update(path, edits):
         open(path, 'w', encoding='utf-8').write(s2)
     print(path, 'updated' if s2 != s else 'unchanged')
 
-def oss(items):  # profile card, open source: "15 PRs · 6 merged · 7 in review · 7 repos"
-    states = [info(it)[1] for it in items]
-    q = urllib.parse.quote(f'is:pr author:{USER} -user:{USER}')
-    return (f'<a href="https://github.com/search?type=pullrequests&amp;q={q}">{len(items)} PRs</a>'
-            f' &middot; {states.count("merged")} merged &middot; {states.count("open")} in review'
-            f' &middot; {len({info(it)[0] for it in items})} repos')
-
 def stars(items):  # profile card, shipped: "439k★ combined" across every repo I've opened a PR to
     total = sum(get('https://api.github.com/repos/' + n)['stargazers_count'] for n in sorted({info(it)[0] for it in items}))
     k = f'{total / 1000:.0f}k' if total >= 10000 else f'{total:,}'
     return f'{k}&#9733; combined'
 
-home = [('prs', rows_block([row(it) for it in items[:N]], 16)), ('oss', oss(items), True), ('stars', stars(items), True)]
+home = [('prs', rows_block([row(it) for it in items[:N]], 16)), ('stars', stars(items), True),
+        ('merged-prs', str(sum(1 for it in items if it['pull_request'].get('merged_at'))), True)]
 if last_merged(items):
     home.append(('last-merged', last_merged(items), True))
 update(sys.argv[1], home)
