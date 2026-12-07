@@ -1,19 +1,26 @@
-# One nav for every page. Edit NAV, then run from the repo root:
+# One nav for every page. Edit NAV or LINKS, then run from the repo root:
 #   python3 scripts/nav.py
 # Rewrites, in every served .html page that has them:
-#   <!-- nav:start --> ... <!-- nav:end -->      the tabs under the page header (links on this site),
+#   <!-- nav:start --> ... <!-- nav:end -->      the tabs under the page header,
 #                                                marking the current page with aria-current="page"
-#   <!-- links:start --> ... <!-- links:end -->  the top bar's links that leave the site (http...)
+#   <!-- links:start --> ... <!-- links:end -->  the top bar's links; the ones that leave the
+#                                                site get the ext class and an arrow
 # Folders starting with _ or . are skipped (Jekyll doesn't serve them, and _designs keeps its own nav).
 # Styles live in assets/pond.css.
 import os, re, sys
 
+# the tabs under the page header
 NAV = [
     ('Home', '/'),
     ('Projects', '/projects/'),
     ('Open Source', '/open-source/'),
     ('Research', '/research/'),
     ('Contact', '/contact/'),
+    ('Blog', '/blog/'),
+]
+
+# the links in the top bar, right of the header
+LINKS = [
     ('Blog', '/blog/'),
     ('Lilypad', 'https://lilypad.frogscooper.dev'),
     ('GitHub', 'https://github.com/frogscooper'),
@@ -27,11 +34,17 @@ def current(here, href):
 def tabs(here):
     ind, cur = ' ' * 8, ' aria-current="page"'
     return '\n' + ''.join(f'{ind}<a href="{h}"{cur if current(here, h) else ""}>{l}</a>\n'
-                          for l, h in NAV if not h.startswith('http')) + ind[:-2]
+                          for l, h in NAV) + ind[:-2]
 
 def links():
     ind = ' ' * 8
-    return '\n' + ''.join(f'{ind}<a class="ext" href="{h}">{l} ↗</a>\n' for l, h in NAV if h.startswith('http')) + ind[:-2]
+    out = []
+    for l, h in LINKS:
+        ext = h.startswith('http')
+        cls = ' class="ext"' if ext else ''
+        arrow = ' \u2197' if ext else ''
+        out.append(f'{ind}<a{cls} href="{h}">{l}{arrow}</a>\n')
+    return '\n' + ''.join(out) + ind[:-2]
 
 def fill(s, start, end, inner, path):
     s2, n = re.subn(re.escape(start) + '.*?' + re.escape(end), lambda m: start + inner + end, s, flags=re.S)
