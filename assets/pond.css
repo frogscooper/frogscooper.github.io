@@ -156,6 +156,8 @@ a.cover:hover, .card.playing .cover { transform: translate(-2px, -2px); box-shad
 .card .links { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 .card .links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .card .links span { color: var(--muted); }
+/* the projects page: the same pins, but each card keeps its whole description instead of a teaser */
+.page-projects .card p { display: block; -webkit-line-clamp: unset; overflow: visible; }
 
 /* Lilypad: the real race, in real time. 0.8 s against 8.9 s. */
 .lily { background: var(--pad); color: var(--ink); padding: 0 8%; display: grid; align-content: center; gap: 10px; }
@@ -179,6 +181,13 @@ a.cover:hover, .card.playing .cover { transform: translate(-2px, -2px); box-shad
 
 .swarm { background: #f4ece1; }
 .swarm svg { width: 100%; height: 100%; display: block; }
+.shots.arena { background: #2a2617; }   /* the slime battle arena's own colour */
+
+/* a cover for a project with no screenshot: a small glyph, the name, and a spec line on a plate */
+.plate { background: var(--pad); display: grid; place-content: center; justify-items: center; gap: 9px; padding: 0 8%; text-align: center; }
+.plate .glyph { width: 88px; height: auto; max-height: 58px; color: var(--ink); }
+.plate b { font-family: var(--slab, Georgia, serif); font-weight: 700; font-size: clamp(19px, 2.1vw, 26px); line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+.plate span { font: 10px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .swarm .pkt { opacity: 0; }
 .card.playing .swarm .pkt { animation: pkt 1.4s linear infinite; }
 @keyframes pkt { 0% { opacity: 0; offset-distance: 0%; } 10%, 90% { opacity: 1; } 100% { opacity: 0; offset-distance: 100%; } }
@@ -227,6 +236,7 @@ a.cover:hover, .card.playing .cover { transform: translate(-2px, -2px); box-shad
 .paper-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; align-items: start; }
 .paper-row.solo { grid-template-columns: minmax(0, 1fr); }
 .paper-row + .paper-row { border-top: 1px solid var(--line); padding-top: 22px; }
+.paper-row.solo { grid-template-columns: minmax(0, 1fr); }
 .thumb { position: relative; display: grid; place-items: end center; aspect-ratio: 4 / 3; overflow: hidden; background: #efe6da; border: 1px solid var(--ink); padding-top: 10%; }
 .thumb .sheet { width: 70%; }
 .thumb .sheet b { font-size: 9px; }
@@ -320,6 +330,10 @@ footer a:hover { color: var(--ink); }
   .feature p { display: block; }
   .strip { font-size: 9.5px; gap: 8px; padding: 0 6px; }
   .strip .hide-sm { display: none; }
+  .plate { gap: 4px; }
+  .plate .glyph { width: 34px; max-height: 24px; }
+  .plate b { font-size: 14px; }
+  .plate span { font-size: 7.5px; letter-spacing: .08em; }
   .lily .k { display: none; }
   .lane, .lane .t { font-size: 10.5px; }
   .term pre { font-size: 8px; }
