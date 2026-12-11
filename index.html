@@ -149,26 +149,15 @@
           <div class="links"><a href="https://github.com/frogscooper/ftfy-rs">Source ↗</a></div>
         </article>
 
-        <article class="card" id="slime" data-tags="typescript python">
-          <div class="cover" id="slime-cover">
-            <!-- stills captured from the live studies in /slime/ -->
-            <div class="slide on"><img class="slime-shot fit" src="/assets/slime-battle.webp" alt="" width="600" height="600"></div>
-            <div class="slide"><img class="slime-shot" src="/assets/slime-pong.webp" alt="" width="960" height="488" loading="lazy"></div>
-            <div class="slide"><img class="slime-shot" src="/assets/slime-bayarea.webp" alt="" width="500" height="629" loading="lazy"></div>
-            <div class="stabs" role="tablist" aria-label="Slime study">
-              <button type="button" role="tab" aria-selected="true" data-i="0">pokémon</button>
-              <button type="button" role="tab" aria-selected="false" data-i="1">pong</button>
-              <button type="button" role="tab" aria-selected="false" data-i="2">bay area</button>
-            </div>
-            <button type="button" class="play" id="slime-play">▶ run it live</button>
-            <div class="strip"><span id="slime-cap">recorded battle, slime regrown live</span><span class="len">ts · py</span></div>
-          </div>
-          <span class="idx">TypeScript · Python · 2026</span>
-          <h3><a id="slime-full" href="/slime/battle.html">Slime Studies</a></h3>
-          <p>A simulated <i>Physarum</i> slime mould (Jeff Jones's agent model) put to work. In each study something places food, the slime grows toward it, and wherever it gathers is the answer.</p>
-          <p id="slime-desc">Every decision in a Pokémon battle. Ten food sites ring the slime, one per move or switch, and the option it gathers on is played. One slime is fed by a PPO network; the other was evolved with CMA-ES to play on its own senses, and beats the network (71% against the strongest-move bot).</p>
-          <div class="links"><a id="slime-open" href="/slime/battle.html">Full page ↗</a></div>
-          <p class="fine" id="slime-tm">Pokémon names are trademarks of Nintendo, Creatures and GAME FREAK. Not affiliated or endorsed.</p>
+        <article class="card" data-tags="python">
+          <a class="cover" href="https://github.com/frogscooper/cbtorrent" aria-label="cbtorrent">
+            <div class="art swarm"><img src="/assets/cbtorrent-logo.svg" alt="" width="490" height="440"></div>
+            <div class="strip"><b>ml peer selection</b><span class="len">python</span></div>
+          </a>
+          <span class="idx">Python · 2026</span>
+          <h3><a href="https://github.com/frogscooper/cbtorrent">cbtorrent</a></h3>
+          <p>A from-scratch BitTorrent v1 client in Python: full protocol engine (DHT, PEX, LSD, magnets, MSE/PE), tkinter GUI, and an ML peer-selection policy that learns online. Its optional Zig data plane handles the hot I/O path and takes encrypted downloads from 6 to 179 MiB/s in the project's benchmarks.</p>
+          <div class="links"><a href="https://github.com/frogscooper/cbtorrent">Source ↗</a></div>
         </article>
 
         <article class="card" data-preview="term" data-tags="python">
@@ -199,15 +188,26 @@
           <div class="links"><a href="https://github.com/frogscooper/grch-procedural-gen">Source ↗</a><a href="/research/">Research →</a><button type="button" class="run" hidden>Run it live ▶</button></div>
         </article>
 
-        <article class="card" data-tags="python">
-          <a class="cover" href="https://github.com/frogscooper/cbtorrent" aria-label="cbtorrent">
-            <div class="art swarm"><img src="/assets/cbtorrent-logo.svg" alt="" width="490" height="440"></div>
-            <div class="strip"><b>ml peer selection</b><span class="len">python</span></div>
-          </a>
-          <span class="idx">Python · 2026</span>
-          <h3><a href="https://github.com/frogscooper/cbtorrent">cbtorrent</a></h3>
-          <p>A from-scratch BitTorrent v1 client in Python: full protocol engine (DHT, PEX, LSD, magnets, MSE/PE), tkinter GUI, and an ML peer-selection policy that learns online. Its optional Zig data plane handles the hot I/O path and takes encrypted downloads from 6 to 179 MiB/s in the project's benchmarks.</p>
-          <div class="links"><a href="https://github.com/frogscooper/cbtorrent">Source ↗</a></div>
+        <article class="card" id="slime" data-tags="typescript python">
+          <div class="cover" id="slime-cover">
+            <!-- stills captured from the live studies in /slime/ -->
+            <div class="slide on"><img class="slime-shot fit" src="/assets/slime-battle.webp" alt="" width="600" height="600"></div>
+            <div class="slide"><img class="slime-shot" src="/assets/slime-pong.webp" alt="" width="960" height="488" loading="lazy"></div>
+            <div class="slide"><img class="slime-shot" src="/assets/slime-bayarea.webp" alt="" width="500" height="629" loading="lazy"></div>
+            <div class="stabs" role="tablist" aria-label="Slime study">
+              <button type="button" role="tab" aria-selected="true" data-i="0">pokémon</button>
+              <button type="button" role="tab" aria-selected="false" data-i="1">pong</button>
+              <button type="button" role="tab" aria-selected="false" data-i="2">bay area</button>
+            </div>
+            <button type="button" class="play" id="slime-play">▶ run it live</button>
+            <div class="strip"><span id="slime-cap">recorded battle, slime regrown live</span><span class="len">ts · py</span></div>
+          </div>
+          <span class="idx">TypeScript · Python · 2026</span>
+          <h3><a id="slime-full" href="/slime/battle.html">Slime Studies</a></h3>
+          <p>A simulated <i>Physarum</i> slime mould (Jeff Jones's agent model) put to work. In each study something places food, the slime grows toward it, and wherever it gathers is the answer.</p>
+          <p id="slime-desc">Every decision in a Pokémon battle. Ten food sites ring the slime, one per move or switch, and the option it gathers on is played. One slime is fed by a PPO network; the other was evolved with CMA-ES to play on its own senses, and beats the network (71% against the strongest-move bot).</p>
+          <div class="links"><a id="slime-open" href="/slime/battle.html">Full page ↗</a></div>
+          <p class="fine" id="slime-tm">Pokémon names are trademarks of Nintendo, Creatures and GAME FREAK. Not affiliated or endorsed.</p>
         </article>
 
       </div>
