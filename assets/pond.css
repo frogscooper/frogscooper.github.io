@@ -250,6 +250,8 @@ a.cover:hover, .card.playing .cover { transform: translate(-2px, -2px); box-shad
 
 /* ---- activity */
 .duo { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; }
+.duo.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.shelf-foot { margin-top: 18px; display: flex; justify-content: flex-end; }
 .duo h3 { margin: 0; font: 700 34px/1 var(--mono); letter-spacing: -.04em; }
 .duo small { display: block; margin-top: 4px; color: var(--muted); font: 10px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .cg-box { overflow-x: auto; padding: 14px 0 6px; font: 10px/1.4 var(--mono); scrollbar-width: thin; }
@@ -342,7 +344,7 @@ footer a:hover { color: var(--ink); }
   .bench dt { font-size: 21px; }
   .feature .lane, .feature .lane .t { font-size: 12px; }
   .feature .lily .k { display: block; font-size: 10px; }
-  .duo { grid-template-columns: minmax(0, 1fr); }
+  .duo, .duo.even { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---- page header on the inner pages: the profile sheet, smaller */

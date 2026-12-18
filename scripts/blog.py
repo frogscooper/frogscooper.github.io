@@ -218,4 +218,20 @@ assert n == 1, 'sitemap: blog markers not found'
 if s2 != s:
     open(path, 'w', encoding='utf-8', newline='\n').write(s2)
 
+# homepage: keep the latest posts between the home-blog markers
+home_path = os.path.join(ROOT, 'index.html')
+hs = open(home_path, encoding='utf-8').read()
+if '<!-- home-blog:start -->' in hs:
+    def home_row(p):
+        tags = esc(', '.join(p['tags'])) if p['tags'] else 'devblog'
+        return (f'            <li class="pr"><span class="pr-repo">{tags}</span>'
+                f'<a class="pr-title" href="/blog/{p["slug"]}.html">{esc(p["title"])}</a>'
+                f'<time class="pr-date" datetime="{p["date"]}">{datefmt(p["date"])}</time></li>')
+    rows = '\n' + '\n'.join(home_row(p) for p in posts[:4]) + '\n            '
+    hs2, hn = re.subn(r'<!-- home-blog:start -->.*?<!-- home-blog:end -->',
+                      lambda m: '<!-- home-blog:start -->' + rows + '<!-- home-blog:end -->', hs, flags=re.S)
+    assert hn == 1, 'index.html: home-blog markers not found'
+    if hs2 != hs:
+        open(home_path, 'w', encoding='utf-8', newline='\n').write(hs2)
+
 print(f'{len(posts)} posts, {len(by_tag)} tags -> blog/')
