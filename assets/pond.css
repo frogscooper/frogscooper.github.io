@@ -101,7 +101,7 @@ img { display: block; max-width: 100%; }
 .repo b { color: var(--ink); }
 .repo em { font-style: normal; color: var(--moss); }
 /* language bar shades, biggest language first; 6 is "other" */
-:root { --lang1: #3b2416; --lang2: #7a4a2a; --lang3: #b07a4c; --lang4: #d6b48c; --lang5: #ecdcc6; --lang6: #f6eee3; }
+:root { --lang1: #3b2416; --lang2: #7a4a2a; --lang3: #b07a4c; --lang4: #d6b48c; --lang5: #ecdcc6; --lang6: #d9ccb8; --lang7: #f6eee3; }
 .langs { display: grid; gap: 7px; width: 100%; max-width: 360px; }
 .lang-bar { display: flex; height: 8px; border: 1px solid var(--ink); background: var(--pad); }
 .lang-bar i { min-width: 2px; }

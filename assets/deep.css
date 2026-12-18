@@ -7,7 +7,7 @@
   --panel: rgba(18, 22, 38, .66); --board: #020308; --deep: #04050c; --soft: #b9c2d6; --red: #ff8a5c;
   --cg-ink: #04050c; --eye: #dfe9ff;
   --f0: rgba(255, 255, 255, .05); --f1: #33436b; --f2: #5d79b8; --f3: #8fb2f2; --f4: #e8f0ff; --dk: #04050c;
-  --lang1: #ffe6d5; --lang2: #ff8a5c; --lang3: #c86a8e; --lang4: #7d8fd6; --lang5: #5d79b8; --lang6: #2c3350;
+  --lang1: #ffe6d5; --lang2: #ff8a5c; --lang3: #c86a8e; --lang4: #9d7ef2; --lang5: #3b6fd8; --lang6: #7dd3fc; --lang7: #232942;
   --slab: "Syne", "IBM Plex Sans", sans-serif;
   --r: 14px;
 }
@@ -51,6 +51,30 @@ html { background: var(--board); }
 .d-deep .cover { border-radius: 8px; }
 .d-deep .strip { background: rgba(2, 3, 8, .85); }
 .d-deep .duo h3 { color: #ffb39a; text-shadow: 0 0 24px rgba(255, 138, 92, .45); }
+.d-deep .notes-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.d-deep .notes-col { display: flex; flex-direction: column; gap: 10px; }
+.d-deep .notes-col:first-child { padding-right: 20px; }
+.d-deep .notes-col:last-child { padding-left: 20px; border-left: 1px solid rgba(169, 203, 255, .2); }
+.d-deep .notes-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 4px; }
+.d-deep .notes-head h3 { margin: 0; font: 700 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--soft); }
+.d-deep .notes-more { font: 700 11px/1 var(--mono); color: var(--leaf); }
+.d-deep .notes-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.d-deep .note-item { display: grid; gap: 7px; padding: 13px 14px; border-radius: 10px; background: rgba(8, 10, 20, .62); border: 1px solid var(--line); transition: border-color .15s; }
+.d-deep .note-item:hover { border-color: rgba(169, 203, 255, .4); }
+.d-deep .note-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.d-deep .note-pill { font: 700 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 999px; }
+.d-deep .note-pill.cool { background: rgba(125, 211, 252, .12); color: #a6e3ff; border: 1px solid rgba(125, 211, 252, .32); }
+.d-deep .note-pill.tag { background: rgba(157, 126, 242, .12); color: #c7b6ff; border: 1px solid rgba(157, 126, 242, .3); }
+.d-deep .note-meta { font: 10.5px/1 var(--mono); color: var(--muted); }
+.d-deep .note-item h4 { margin: 0; font: 700 15px/1.3 var(--slab); color: var(--ink); }
+.d-deep .note-item p { margin: 0; font: 400 12.5px/1.45 var(--sans); color: var(--soft); }
+.d-deep .note-foot { padding-top: 2px; display: flex; align-items: center; justify-content: space-between; font: 10.5px/1 var(--mono); color: var(--muted); }
+.d-deep .note-arrow { color: var(--soft); font-weight: 700; }
+@media (max-width: 760px) {
+  .d-deep .notes-cols { grid-template-columns: 1fr; }
+  .d-deep .notes-col:first-child { padding-right: 0; padding-bottom: 18px; }
+  .d-deep .notes-col:last-child { padding-left: 0; padding-top: 18px; border-left: none; border-top: 1px solid rgba(169, 203, 255, .2); }
+}
 .d-deep .pr-tag.merged { background: #ff8a5c; border-color: #ff8a5c; }
 .fill { background: #5d79b8; }
 

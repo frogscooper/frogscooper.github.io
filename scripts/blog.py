@@ -223,11 +223,21 @@ home_path = os.path.join(ROOT, 'index.html')
 hs = open(home_path, encoding='utf-8').read()
 if '<!-- home-blog:start -->' in hs:
     def home_row(p):
-        tags = esc(', '.join(p['tags'])) if p['tags'] else 'devblog'
-        return (f'            <li class="pr"><span class="pr-repo">{tags}</span>'
-                f'<a class="pr-title" href="/blog/{p["slug"]}.html">{esc(p["title"])}</a>'
-                f'<time class="pr-date" datetime="{p["date"]}">{datefmt(p["date"])}</time></li>')
-    rows = '\n' + '\n'.join(home_row(p) for p in posts[:4]) + '\n            '
+        tags = esc(' · '.join(p['tags'])) if p['tags'] else 'devblog'
+        return (
+            f'          <a class="note-item" href="/blog/{p["slug"]}.html">\n'
+            f'            <div class="note-top">\n'
+            f'              <span class="note-pill tag">{tags}</span>\n'
+            f'              <time class="note-meta" datetime="{p["date"]}">{datefmt(p["date"])}</time>\n'
+            f'            </div>\n'
+            f'            <h4>{esc(p["title"])}</h4>\n'
+            f'            <div class="note-foot">\n'
+            f'              <span>devblog</span>\n'
+            f'              <span class="note-arrow">→</span>\n'
+            f'            </div>\n'
+            f'          </a>'
+        )
+    rows = '\n' + '\n'.join(home_row(p) for p in posts[:4]) + '\n          '
     hs2, hn = re.subn(r'<!-- home-blog:start -->.*?<!-- home-blog:end -->',
                       lambda m: '<!-- home-blog:start -->' + rows + '<!-- home-blog:end -->', hs, flags=re.S)
     assert hn == 1, 'index.html: home-blog markers not found'

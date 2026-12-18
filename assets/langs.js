@@ -1,12 +1,11 @@
 // Language bar on the home profile card. Reads /assets/langs.json, written by scripts/langs.py
 // as [[name, color, percent], ...]. The JSON keeps GitHub's colors, but the bar ignores them and
-// shades by rank in frog greens (--lang1..6 in pond.css), darkest for the biggest. "other" is always
-// the palest.
+// shades by rank (--lang1..6), brightest for the biggest. "other" is always --lang7.
 (async () => {
   const box = document.querySelector('.langs');
   if (!box) return;
   const rows = await (await fetch('/assets/langs.json', { cache: 'no-cache' })).json();
-  const shade = (n, i) => `var(--lang${n === 'other' ? 6 : Math.min(i + 1, 5)})`;
+  const shade = (n, i) => `var(--lang${n === 'other' ? 7 : Math.min(i + 1, 6)})`;
   const pct = p => (p < 1 ? '<1' : Math.round(p)) + '%';
   box.querySelector('.lang-bar').innerHTML = rows
     .map(([n, , p], i) => `<i style="flex:${p};background:${shade(n, i)}" title="${n} ${pct(p)}"></i>`).join('');

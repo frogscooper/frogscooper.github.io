@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/assets/pond.css?v=17">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Syne:wght@600;700;800&amp;family=Unbounded:wght@700&amp;display=swap">
   <link rel="stylesheet" href="/assets/instrument.css?v=7">
-  <link rel="stylesheet" href="/assets/deep.css?v=8">
+  <link rel="stylesheet" href="/assets/deep.css?v=9">
 </head>
 <body class="d-instrument d-deep page-home">
   <a class="skip" href="#main">Skip to content</a>
@@ -215,27 +215,67 @@
     </section>
 
     <section class="shelf" id="notes" aria-labelledby="notes-h">
-      <div class="sec-head"><h2 id="notes-h">Research &amp; Writing</h2><span class="opt">papers and devblog</span></div>
-      <div class="duo even">
-        <div>
-          <h3>research</h3>
-          <small>papers and formal proofs</small>
-          <ul class="prs">
-            <li class="pr"><span class="pr-repo">geometric group theory · Lean</span><a class="pr-title" href="https://github.com/frogscooper/artin-cat0-29">A Smaller Artin Group with No Geometric CAT(0) Action</a><span class="pr-tag merged">mathworld</span><time class="pr-date" datetime="2026">2026</time></li>
-            <li class="pr"><span class="pr-repo">computational geometry · algorithms</span><a class="pr-title" href="https://github.com/frogscooper/grch-procedural-gen">Constructive Non-Intersecting Routing in BSP-Generated Spaces</a><span class="pr-tag open">preprint</span><time class="pr-date" datetime="2026">2026</time></li>
-          </ul>
-          <a class="btn" href="/research/#papers-h">all research</a>
+      <div class="sec-head"><h2 id="notes-h">Research &amp; Writing</h2></div>
+      <div class="notes-cols">
+        <div class="notes-col">
+          <div class="notes-head">
+            <h3>Research</h3>
+            <a class="notes-more" href="/research/#papers-h">all research →</a>
+          </div>
+          <a class="note-item" href="https://github.com/frogscooper/artin-cat0-29">
+            <div class="note-top">
+              <span class="note-pill cool">Cited · Wolfram MathWorld</span>
+              <time class="note-meta" datetime="2026">2026</time>
+            </div>
+            <h4>A Smaller Artin Group with No Geometric CAT(0) Action</h4>
+            <p>Cuts OpenAI's 116-generator counterexample to 29 generators (and 11), with proofs checked in Lean.</p>
+            <div class="note-foot">
+              <span>geometric group theory · Lean</span>
+              <span class="note-arrow">↗</span>
+            </div>
+          </a>
+          <a class="note-item" href="https://github.com/frogscooper/grch-procedural-gen">
+            <div class="note-top">
+              <span class="note-pill cool">Preprint</span>
+              <time class="note-meta" datetime="2026">2026</time>
+            </div>
+            <h4>Constructive Non-Intersecting Routing in BSP-Generated Spaces</h4>
+            <p>Routes orthogonal corridors through n-dimensional BSP trees without cutting rooms.</p>
+            <div class="note-foot">
+              <span>computational geometry · algorithms</span>
+              <span class="note-arrow">↗</span>
+            </div>
+          </a>
         </div>
-        <div>
-          <h3>devblog</h3>
-          <small>notes from the workshop</small>
-          <ul class="prs">
-            <!-- home-blog:start -->
-            <li class="pr"><span class="pr-repo">cbtorrent, zig, windows</span><a class="pr-title" href="/blog/porting-cbtorrent-dataplane-to-windows.html">Porting cbtorrent&#x27;s Zig dataplane to Windows</a><time class="pr-date" datetime="2026-12-04">dec 04 2026</time></li>
-            <li class="pr"><span class="pr-repo">meta, site</span><a class="pr-title" href="/blog/hello.html">Hello, devblog</a><time class="pr-date" datetime="2026-12-04">dec 04 2026</time></li>
-            <!-- home-blog:end -->
-          </ul>
-          <a class="btn" href="/blog/#main">all posts</a>
+        <div class="notes-col">
+          <div class="notes-head">
+            <h3>Devblog</h3>
+            <a class="notes-more" href="/blog/#main">all posts →</a>
+          </div>
+          <!-- home-blog:start -->
+          <a class="note-item" href="/blog/porting-cbtorrent-dataplane-to-windows.html">
+            <div class="note-top">
+              <span class="note-pill tag">cbtorrent · zig · windows</span>
+              <time class="note-meta" datetime="2026-12-04">dec 04 2026</time>
+            </div>
+            <h4>Porting cbtorrent&#x27;s Zig dataplane to Windows</h4>
+            <div class="note-foot">
+              <span>devblog</span>
+              <span class="note-arrow">→</span>
+            </div>
+          </a>
+          <a class="note-item" href="/blog/hello.html">
+            <div class="note-top">
+              <span class="note-pill tag">meta · site</span>
+              <time class="note-meta" datetime="2026-12-04">dec 04 2026</time>
+            </div>
+            <h4>Hello, devblog</h4>
+            <div class="note-foot">
+              <span>devblog</span>
+              <span class="note-arrow">→</span>
+            </div>
+          </a>
+          <!-- home-blog:end -->
         </div>
       </div>
     </section>
@@ -275,7 +315,7 @@
   <script src="/assets/prs.js?v=4" defer></script>
   <script src="/assets/stats.js?v=1" defer></script>
   <script type="module" src="/assets/contrib.js?v=7"></script>
-  <script src="/assets/langs.js?v=2" defer></script>
+  <script src="/assets/langs.js?v=3" defer></script>
   <script src="/assets/heat.js?v=2" defer></script>
   <script>
   (() => {
