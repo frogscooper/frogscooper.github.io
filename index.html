@@ -83,7 +83,7 @@
             </div>
           </div>
           <dl class="facts">
-            <div><dt>currently</dt><dd>improving cbtorrent's neural network</dd></div>
+            <div><dt>currently</dt><dd>wattdog (in-kernel eBPF scheduler) &amp; systems work</dd></div>
             <div><dt>stack</dt><dd>Rust, TypeScript, Python</dd></div>
             <!-- written by scripts/prs.py (combined stars of every repo I've opened a PR to) and scripts/stats.py (PyPI downloads to date) -->
             <div><dt>shipped</dt><dd><!-- stars:start -->443k&#9733; combined<!-- stars:end --> &middot; <!-- downloads:start --><a href="https://pypi.org/project/agent-once/">1,506 PyPI downloads</a><!-- downloads:end --></dd></div>
@@ -149,25 +149,25 @@
           <div class="links"><a href="https://github.com/frogscooper/ftfy-rs">Source ↗</a></div>
         </article>
 
-        <article class="card" data-tags="python">
+        <article class="card" data-tags="python zig">
           <a class="cover" href="https://github.com/frogscooper/cbtorrent" aria-label="cbtorrent">
             <div class="art swarm"><img src="/assets/cbtorrent-logo.svg" alt="" width="490" height="440"></div>
-            <div class="strip"><b>ml peer selection</b><span class="len">python</span></div>
+            <div class="strip"><b>flownet peer selection</b><span class="hide-sm">zig data plane</span><span class="len">py · zig</span></div>
           </a>
-          <span class="idx">Python · 2026</span>
+          <span class="idx">Python · Zig · 2026</span>
           <h3><a href="https://github.com/frogscooper/cbtorrent">cbtorrent</a></h3>
-          <p>A from-scratch BitTorrent v1 client in Python: full protocol engine (DHT, PEX, LSD, magnets, MSE/PE), tkinter GUI, and an ML peer-selection policy that learns online. Its optional Zig data plane handles the hot I/O path and takes encrypted downloads from 6 to 179 MiB/s in the project's benchmarks.</p>
+          <p>A from-scratch BitTorrent client in Python (v1 + BEP 52 v2, DHT, PEX, LSD, IPv6 uTP, PCP, tkinter GUI) with FlowNet online peer selection. Its cross-platform Zig native core (Linux, macOS, Windows, SHA-NI) handles the hot I/O path and takes encrypted downloads from 6 to 179 MiB/s in its benchmarks.</p>
           <div class="links"><a href="https://github.com/frogscooper/cbtorrent">Source ↗</a></div>
         </article>
 
-        <article class="card" data-preview="term" data-tags="python">
+        <article class="card" data-preview="term" data-tags="python rust">
           <a class="cover" href="https://github.com/frogscooper/once" aria-label="once">
             <div class="art term"><pre aria-label="terminal recording: an agent is killed after charging a card, then retries the run"><code id="once-code"></code></pre></div>
-            <div class="strip"><b>charged once</b><span class="hide-sm">real output</span><span class="len">python</span></div>
+            <div class="strip"><b>charged once</b><span class="hide-sm">rust native core</span><span class="len">py · rust</span></div>
           </a>
-          <span class="idx">Python · 2026</span>
+          <span class="idx">Python · Rust · 2026</span>
           <h3><a href="https://github.com/frogscooper/once">once</a></h3>
-          <p>A Python library that makes side-effecting tool calls safe for AI agents to retry. A retried "charge the card" returns the saved result instead of running twice.</p>
+          <p>A Python library with a bundled Rust native core that makes side-effecting tool calls safe for AI agents to retry. A retried "charge the card" returns the saved SQLite or Postgres result instead of running twice. Prebuilt wheels for Linux, macOS, and Windows.</p>
           <div class="links"><a href="https://pypi.org/project/agent-once/">PyPI ↗</a><a href="https://frogscooper.dev/once/">Docs ↗</a><a href="https://github.com/frogscooper/once">Source ↗</a></div>
         </article>
 

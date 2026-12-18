@@ -125,7 +125,7 @@
           <p class="fine">Pokémon names are trademarks of Nintendo, Creatures and GAME FREAK. Not affiliated or endorsed.</p>
         </article>
 
-        <article class="card" id="once" data-tags="python">
+        <article class="card" id="once" data-tags="python rust">
           <a class="cover" href="https://github.com/frogscooper/once" aria-label="once">
             <div class="art term"><pre aria-label="terminal: a charge is interrupted, then the retry returns the saved result"><code><span class="p">$ python agent.py --charge-after charge_card</span>
 <span class="fx">-&gt; charge_card(order='A12', cents=1000)</span>
@@ -136,11 +136,11 @@
 <span class="fx">-&gt; charge_card(order='A12', cents=1000)</span>
 <span class="hit">  once: saved result, not run again</span>
 <span class="ret">  &lt;- 'ch_1'</span></code></pre></div>
-            <div class="strip"><b>charged once</b><span class="hide-sm">a retry reuses the result</span><span class="len">python</span></div>
+            <div class="strip"><b>charged once</b><span class="hide-sm">rust native core</span><span class="len">py · rust</span></div>
           </a>
-          <span class="idx">Python · 2026</span>
+          <span class="idx">Python · Rust · 2026</span>
           <h3><a href="https://github.com/frogscooper/once">once</a></h3>
-          <p>A Python library that makes side-effecting tool calls safe for AI agents to retry. A retried "charge the card" returns the saved result instead of running twice.</p>
+          <p>A Python library with a bundled Rust native core that makes side-effecting tool calls safe for AI agents to retry. A retried "charge the card" returns the saved SQLite or Postgres result instead of running twice. Prebuilt wheels for Linux, macOS, and Windows.</p>
           <div class="links"><a href="https://pypi.org/project/agent-once/">PyPI ↗</a><a href="https://frogscooper.dev/once/">Docs ↗</a><a href="https://github.com/frogscooper/once">Source ↗</a></div>
         </article>
 
@@ -155,14 +155,14 @@
           <div class="links"><a href="https://github.com/frogscooper/grch-procedural-gen">Source ↗</a><a href="/research/">Research →</a></div>
         </article>
 
-        <article class="card" id="cbtorrent" data-tags="python">
+        <article class="card" id="cbtorrent" data-tags="python zig">
           <a class="cover" href="https://github.com/frogscooper/cbtorrent" aria-label="cbtorrent">
             <div class="art swarm"><img src="/assets/cbtorrent-logo.svg" alt="" width="490" height="440" loading="lazy"></div>
-            <div class="strip"><b>ml peer selection</b><span class="hide-sm">zig data plane</span><span class="len">python</span></div>
+            <div class="strip"><b>flownet peer selection</b><span class="hide-sm">zig data plane</span><span class="len">py · zig</span></div>
           </a>
-          <span class="idx">Python · 2026</span>
+          <span class="idx">Python · Zig · 2026</span>
           <h3><a href="https://github.com/frogscooper/cbtorrent">cbtorrent</a></h3>
-          <p>A from-scratch BitTorrent v1 client in Python: full protocol engine (DHT, PEX, LSD, magnets, MSE/PE), tkinter GUI, and an ML peer-selection policy that learns online. Its optional Zig data plane handles the hot I/O path and takes encrypted downloads from 6 to 179 MiB/s in its benchmarks.</p>
+          <p>A from-scratch BitTorrent client in Python (v1 + BEP 52 v2, DHT, PEX, LSD, IPv6 uTP, PCP, tkinter GUI) with FlowNet online peer selection. Its cross-platform Zig native core (Linux, macOS, Windows, SHA-NI) handles the hot I/O path and takes encrypted downloads from 6 to 179 MiB/s in its benchmarks.</p>
           <div class="links"><a href="https://github.com/frogscooper/cbtorrent">Source ↗</a></div>
         </article>
 
