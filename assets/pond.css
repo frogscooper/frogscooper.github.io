@@ -131,6 +131,7 @@ main { padding: 64px 0 90px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 22px; }
 .card.folded, .card.out { display: none; }
 .filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.page-projects .filter { margin: 0 0 18px; padding-top: 0; border-top: 0; }
 .filter button { font: 11px/1 var(--mono); padding: 6px 9px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
 .filter button:hover { background: var(--pad); }
 .filter button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }

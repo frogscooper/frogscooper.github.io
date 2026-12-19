@@ -27,7 +27,7 @@
   <meta name="twitter:image" content="https://frogscooper.dev/assets/og.png?v=1e1d2864">
   <meta name="twitter:image:alt" content="frogscooper: profile photo beside project covers for Lilypad, once and GRCH. frogscooper.dev">
   <meta name="google-adsense-account" content="ca-pub-9008261213236010">
-  <link rel="stylesheet" href="/assets/pond.css?v=16">
+  <link rel="stylesheet" href="/assets/pond.css?v=18">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Syne:wght@600;700;800&amp;family=Unbounded:wght@700&amp;display=swap">
   <link rel="stylesheet" href="/assets/instrument.css?v=7">
   <link rel="stylesheet" href="/assets/deep.css?v=8">
@@ -75,10 +75,18 @@
 
   <main id="main" class="wrap">
     <section class="shelf" aria-labelledby="projects-h">
-      <div class="sec-head"><h2 id="projects-h">All projects</h2><span>9 projects · newest first</span></div>
+      <div class="sec-head"><h2 id="projects-h">All projects</h2><span>newest first</span></div>
+      <div class="filter" role="group" aria-label="Filter projects">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="systems" aria-pressed="false">Systems</button>
+        <button type="button" data-filter="ml" aria-pressed="false">ML / Agents</button>
+        <button type="button" data-filter="apps" aria-pressed="false">Web &amp; Apps</button>
+        <button type="button" data-filter="rust" aria-pressed="false">Rust</button>
+        <button type="button" data-filter="python" aria-pressed="false">Python</button>
+      </div>
       <div class="grid" id="grid">
 
-        <article class="card" id="starsift" data-tags="python">
+        <article class="card" id="starsift" data-tags="ml python">
           <a class="cover" href="https://github.com/frogscooper/starsift" aria-label="Starsift">
             <div class="art shots"><img class="on" src="/assets/starsift-sector103.webp" alt="Starsift NASA TESS Sector 103 transit recovery plot for TIC 206584800" loading="lazy"></div>
             <div class="strip"><b>0.006% period accuracy</b><span class="hide-sm">10.9x faster CoW forks</span><span class="len">python</span></div>
@@ -90,7 +98,7 @@
           <div class="links"><a href="https://github.com/frogscooper/starsift">Source ↗</a></div>
         </article>
 
-        <article class="card" id="lilypad" data-tags="web">
+        <article class="card" id="lilypad" data-tags="apps web">
           <a class="cover" href="https://lilypad.frogscooper.dev" aria-label="Lilypad">
             <div class="art lily">
               <div class="k">same heic photo → jpg, measured oct 2026</div>
@@ -106,7 +114,7 @@
           <div class="links"><a href="https://lilypad.frogscooper.dev">Try it ↗</a><a href="/lilypad/">More about it →</a></div>
         </article>
 
-        <article class="card" id="ftfy-rs" data-tags="rust python">
+        <article class="card" id="ftfy-rs" data-tags="systems rust python">
           <a class="cover" href="https://github.com/frogscooper/ftfy-rs" aria-label="ftfy-rs">
             <div class="art term"><pre aria-label="Python session: ftfy_rs fixes mojibake such as schÃ¶n into schön"><code><span class="p">&gt;&gt;&gt; fix_text("schÃ¶n")</span>
 <span class="ret">'schön'</span>
@@ -122,7 +130,7 @@
           <div class="links"><a href="https://github.com/frogscooper/ftfy-rs">Source ↗</a></div>
         </article>
 
-        <article class="card" id="slime-studies" data-tags="typescript python">
+        <article class="card" id="slime-studies" data-tags="ml typescript python">
           <a class="cover" href="/slime/battle.html" aria-label="Slime Studies">
             <div class="art shots arena"><img class="on slime-shot fit" src="/assets/slime-battle.webp" alt="" width="600" height="600"></div>
             <div class="strip"><b>physarum studies</b><span class="hide-sm">pokémon · pong · bay area</span><span class="len">ts · py</span></div>
@@ -137,7 +145,7 @@
           <p class="fine">Pokémon names are trademarks of Nintendo, Creatures and GAME FREAK. Not affiliated or endorsed.</p>
         </article>
 
-        <article class="card" id="once" data-tags="python rust">
+        <article class="card" id="once" data-tags="systems ml python rust">
           <a class="cover" href="https://github.com/frogscooper/once" aria-label="once">
             <div class="art term"><pre aria-label="terminal: a charge is interrupted, then the retry returns the saved result"><code><span class="p">$ python agent.py --charge-after charge_card</span>
 <span class="fx">-&gt; charge_card(order='A12', cents=1000)</span>
@@ -156,7 +164,7 @@
           <div class="links"><a href="https://pypi.org/project/agent-once/">PyPI ↗</a><a href="https://frogscooper.dev/once/">Docs ↗</a><a href="https://github.com/frogscooper/once">Source ↗</a></div>
         </article>
 
-        <article class="card" id="grch" data-tags="rust">
+        <article class="card" id="grch" data-tags="systems rust">
           <a class="cover" href="https://github.com/frogscooper/grch-procedural-gen" aria-label="GRCH Procedural Generator">
             <div class="art shots"><img class="on" src="/assets/grch_obj_top_angle.png" alt="" loading="lazy"></div>
             <div class="strip"><b>bsp dungeon</b><span class="hide-sm">obj export</span><span class="len">rust</span></div>
@@ -167,7 +175,7 @@
           <div class="links"><a href="https://github.com/frogscooper/grch-procedural-gen">Source ↗</a><a href="/research/">Research →</a></div>
         </article>
 
-        <article class="card" id="cbtorrent" data-tags="python zig">
+        <article class="card" id="cbtorrent" data-tags="systems ml python zig">
           <a class="cover" href="https://github.com/frogscooper/cbtorrent" aria-label="cbtorrent">
             <div class="art swarm"><img src="/assets/cbtorrent-logo.svg" alt="" width="490" height="440" loading="lazy"></div>
             <div class="strip"><b>flownet peer selection</b><span class="hide-sm">zig data plane</span><span class="len">py · zig</span></div>
@@ -178,7 +186,7 @@
           <div class="links"><a href="https://github.com/frogscooper/cbtorrent">Source ↗</a></div>
         </article>
 
-        <article class="card" id="geckocord" data-tags="javascript android">
+        <article class="card" id="geckocord" data-tags="apps javascript android">
           <a class="cover" href="https://github.com/frogscooper/GeckoCord" aria-label="GeckoCord">
             <div class="art plate">
               <svg class="glyph" viewBox="0 0 112 84" aria-hidden="true">
@@ -201,7 +209,7 @@
           <div class="links"><a href="https://github.com/frogscooper/GeckoCord">Source ↗</a></div>
         </article>
 
-        <article class="card" id="shared-tools" data-tags="python">
+        <article class="card" id="shared-tools" data-tags="ml python">
           <a class="cover" href="https://github.com/frogscooper/shared-tools" aria-label="shared-tools">
             <div class="art plate">
               <svg class="glyph" viewBox="0 0 112 64" aria-hidden="true">
@@ -230,5 +238,19 @@
 
   <script src="/assets/deep.js?v=2" defer></script>
   <script src="/assets/pond.js?v=3" defer></script>
+  <script>
+  (() => {
+    const btns = [...document.querySelectorAll('.filter button')];
+    const cards = [...document.querySelectorAll('#grid > .card')];
+    btns.forEach(btn => btn.addEventListener('click', () => {
+      const f = btn.dataset.filter;
+      btns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      cards.forEach(c => {
+        const tags = (c.dataset.tags || '').split(/\s+/);
+        c.classList.toggle('out', f !== 'all' && !tags.includes(f));
+      });
+    }));
+  })();
+  </script>
 </body>
 </html>
