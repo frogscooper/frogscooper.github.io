@@ -356,6 +356,15 @@ footer a:hover { color: var(--ink); }
 .page-head .who h1 { font-size: 30px; }
 .page-head .who p { margin: 6px 0 0; font-size: 15px; color: #5a4638; max-width: 70ch; }
 .page-head .crumb { font: 11px var(--mono); color: var(--muted); }
+.page-head .crumb a { color: inherit; }
+.page-head .crumb a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+#main:focus { outline: none; }
+@keyframes swapIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+main.swap-in { animation: swapIn .16s ease-out; }
+@media (prefers-reduced-motion: reduce) { main.swap-in { animation: none; } }
+.swap-bar { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 60; pointer-events: none; background: var(--leaf, #a9cbff); transform-origin: 0 50%; transform: scaleX(0); opacity: 0; transition: transform .28s ease-out, opacity .18s ease; }
+.swap-bar.on { opacity: 1; transform: scaleX(.72); }
+.swap-bar.done { opacity: 0; transform: scaleX(1); }
 
 /* ---- open source: every PR (rows written by scripts/prs.py and assets/prs.js) */
 .os-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }

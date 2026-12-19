@@ -54,16 +54,33 @@
   }));
 })();
 
-// Lightweight client-side tab/page swapper: prefetches internal pages on hover and swaps
-// .wrap.top + main#main in place so the starfield canvas and sticky header never reload.
+// Lightweight client-side tab/page swapper: prefetches internal pages on hover/touch/idle and
+// swaps .wrap.top + main#main in place so the starfield canvas and sticky header never reload.
 (() => {
   if (!window.history || !history.pushState || !window.DOMParser) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cache = new Map();
   let currentPath = location.pathname;
-  let seq = 0;
+  let seq = 0, navId = 0, barTimer = 0;
 
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   history.replaceState({ y: scrollY }, '', location.href);
+
+  const bar = document.createElement('div');
+  bar.className = 'swap-bar';
+  bar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(bar);
+  const startBar = () => {
+    clearTimeout(barTimer);
+    barTimer = setTimeout(() => { bar.classList.remove('done'); bar.classList.add('on'); }, 120);
+  };
+  const endBar = () => {
+    clearTimeout(barTimer);
+    if (!bar.classList.contains('on')) return;
+    bar.classList.remove('on');
+    bar.classList.add('done');
+    setTimeout(() => bar.classList.remove('done'), 220);
+  };
 
   const eligible = a => {
     if (!a || !a.href || a.origin !== location.origin) return false;
@@ -124,16 +141,26 @@
     });
   };
 
-  const scrollAfter = (u, savedY) => {
+  const scrollAfter = (u, savedY, smooth) => {
+    const behavior = smooth && !reduce ? 'smooth' : 'auto';
     if (typeof savedY === 'number') {
-      scrollTo(0, savedY);
+      scrollTo({ top: savedY, behavior: 'auto' });
     } else if (u.hash) {
       const t = document.getElementById(u.hash.slice(1));
-      if (t) t.scrollIntoView();
-      else scrollTo(0, 0);
+      if (t) t.scrollIntoView({ behavior });
+      else scrollTo({ top: 0, behavior });
     } else {
-      scrollTo(0, 0);
+      scrollTo({ top: 0, behavior });
     }
+  };
+
+  const markTab = pathname => {
+    document.querySelectorAll('.tabs a[href]').forEach(t => {
+      const h = new URL(t.href, location.origin).pathname;
+      const active = h === pathname || (h !== '/' && pathname.startsWith(h));
+      if (active) t.setAttribute('aria-current', 'page');
+      else t.removeAttribute('aria-current');
+    });
   };
 
   const swap = async (href, push, savedY) => {
@@ -143,12 +170,18 @@
         history.replaceState({ y: scrollY }, '', location.href);
         if (u.hash !== location.hash) history.pushState({ y: null }, '', u.pathname + u.search + u.hash);
       }
-      scrollAfter(u, savedY);
+      scrollAfter(u, savedY, push);
       return;
     }
-    if (push) history.replaceState({ y: scrollY }, '', location.href);
+    const id = ++navId;
+    if (push) {
+      history.replaceState({ y: scrollY }, '', location.href);
+      markTab(u.pathname);
+    }
+    startBar();
     try {
       const html = await load(u.pathname);
+      if (id !== navId) return;
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const newTop = doc.querySelector('.wrap.top');
       const newMain = doc.querySelector('main#main');
@@ -156,24 +189,36 @@
       const curMain = document.querySelector('main#main');
       if (!newTop || !newMain || !curTop || !curMain) { location.href = u.href; return; }
       await ensureStyles(doc);
+      if (id !== navId) return;
+      const focusInMain = curMain.contains(document.activeElement);
       document.title = doc.title;
       document.body.className = doc.body.className;
       curTop.replaceWith(newTop);
+      if (!reduce) newMain.classList.add('swap-in');
       curMain.replaceWith(newMain);
       currentPath = u.pathname;
       if (push) history.pushState({ y: null }, '', u.pathname + u.search + u.hash);
       runScripts(doc);
-      scrollAfter(u, savedY);
+      scrollAfter(u, savedY, false);
+      if (focusInMain) {
+        newMain.setAttribute('tabindex', '-1');
+        newMain.focus({ preventScroll: true });
+      }
+      endBar();
       dispatchEvent(new Event('resize'));
     } catch {
-      location.href = u.href;
+      endBar();
+      if (id === navId) location.href = u.href;
     }
   };
 
-  document.addEventListener('pointerover', e => {
+  const prefetchFrom = e => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (eligible(a) && a.pathname !== currentPath) load(a.pathname).catch(() => {});
-  }, { passive: true });
+  };
+  document.addEventListener('pointerover', prefetchFrom, { passive: true });
+  document.addEventListener('touchstart', prefetchFrom, { passive: true });
+  document.addEventListener('focusin', prefetchFrom, { passive: true });
 
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -188,4 +233,13 @@
     const savedY = e.state && typeof e.state.y === 'number' ? e.state.y : null;
     swap(location.href, false, savedY);
   });
+
+  // Pre-warm primary nav tabs once idle so switching tabs feels instant.
+  const warm = () => {
+    document.querySelectorAll('.tabs a[href]').forEach(a => {
+      if (eligible(a) && a.pathname !== currentPath) load(a.pathname).catch(() => {});
+    });
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 });
+  else setTimeout(warm, 1200);
 })();

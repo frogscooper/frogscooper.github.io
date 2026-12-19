@@ -181,14 +181,14 @@ index_url = '/blog/'
 expected.add('blog/index.html')
 write(os.path.join(ROOT, 'blog', 'index.html'), listing(
     'Devblog', 'Devblog', 'Notes from the workshop: what I build, what breaks, and what I learn.',
-    'frogscooper / blog /', index_url, posts, cloud()))
+    '<a href="/">frogscooper</a> / blog /', index_url, posts, cloud()))
 
 for t, ps in sorted(by_tag.items()):
     url = f'/blog/tag/{slugify(t)}/'
     expected.add(f'blog/tag/{slugify(t)}/index.html')
     write(os.path.join(ROOT, 'blog', 'tag', slugify(t), 'index.html'), listing(
         f'Tagged: {t}', f'Tagged: {t}', f'{len(ps)} post{"s" if len(ps) != 1 else ""}.',
-        'frogscooper / blog / tag /', url, ps, cloud()))
+        '<a href="/">frogscooper</a> / <a href="/blog/">blog</a> / tag /', url, ps, cloud()))
 
 # remove pages this build no longer produces (a renamed post or a dropped tag)
 def stale(path):
