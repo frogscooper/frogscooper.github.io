@@ -59,7 +59,11 @@
 (() => {
   if (!window.history || !history.pushState || !window.DOMParser) return;
   const cache = new Map();
+  let currentPath = location.pathname;
   let seq = 0;
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  history.replaceState({ y: scrollY }, '', location.href);
 
   const eligible = a => {
     if (!a || !a.href || a.origin !== location.origin) return false;
@@ -82,14 +86,19 @@
   };
 
   const ensureStyles = doc => {
-    const have = new Set([...document.querySelectorAll('link[rel="stylesheet"]')].map(l => new URL(l.href).pathname));
+    const have = new Map();
+    document.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+      const u = new URL(l.href);
+      have.set(u.pathname, u.search);
+    });
     const waits = [];
     doc.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
-      const p = new URL(l.getAttribute('href'), location.origin).pathname;
-      if (have.has(p)) return;
+      const href = l.getAttribute('href');
+      const u = new URL(href, location.origin);
+      if (have.get(u.pathname) === u.search) return;
       const el = document.createElement('link');
       el.rel = 'stylesheet';
-      el.href = l.getAttribute('href');
+      el.href = href;
       waits.push(new Promise(res => { el.onload = el.onerror = res; setTimeout(res, 300); }));
       document.head.appendChild(el);
     });
@@ -97,11 +106,13 @@
   };
 
   const runScripts = doc => {
+    document.querySelectorAll('script[data-swap]').forEach(s => s.remove());
     const tag = ++seq;
     doc.querySelectorAll('body script').forEach(old => {
       const src = old.getAttribute('src');
       if (src && /(^|\/)(deep|pond)\.js(\?|$)/.test(src)) return;
       const s = document.createElement('script');
+      s.dataset.swap = String(tag);
       if (old.type) s.type = old.type;
       if (src) {
         s.src = old.type === 'module' ? src + (src.includes('?') ? '&' : '?') + 'swap=' + tag : src;
@@ -113,19 +124,29 @@
     });
   };
 
-  const swap = async (href, push) => {
+  const scrollAfter = (u, savedY) => {
+    if (typeof savedY === 'number') {
+      scrollTo(0, savedY);
+    } else if (u.hash) {
+      const t = document.getElementById(u.hash.slice(1));
+      if (t) t.scrollIntoView();
+      else scrollTo(0, 0);
+    } else {
+      scrollTo(0, 0);
+    }
+  };
+
+  const swap = async (href, push, savedY) => {
     const u = new URL(href, location.origin);
-    const samePath = u.pathname === location.pathname;
-    if (samePath) {
-      if (push && u.hash !== location.hash) history.pushState({}, '', u.pathname + u.search + u.hash);
-      if (u.hash) {
-        const t = document.getElementById(u.hash.slice(1));
-        if (t) t.scrollIntoView();
-      } else {
-        scrollTo(0, 0);
+    if (u.pathname === currentPath) {
+      if (push) {
+        history.replaceState({ y: scrollY }, '', location.href);
+        if (u.hash !== location.hash) history.pushState({ y: null }, '', u.pathname + u.search + u.hash);
       }
+      scrollAfter(u, savedY);
       return;
     }
+    if (push) history.replaceState({ y: scrollY }, '', location.href);
     try {
       const html = await load(u.pathname);
       const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -139,15 +160,10 @@
       document.body.className = doc.body.className;
       curTop.replaceWith(newTop);
       curMain.replaceWith(newMain);
-      if (push) history.pushState({}, '', u.pathname + u.search + u.hash);
+      currentPath = u.pathname;
+      if (push) history.pushState({ y: null }, '', u.pathname + u.search + u.hash);
       runScripts(doc);
-      if (u.hash) {
-        const t = document.getElementById(u.hash.slice(1));
-        if (t) t.scrollIntoView();
-        else scrollTo(0, 0);
-      } else {
-        scrollTo(0, 0);
-      }
+      scrollAfter(u, savedY);
       dispatchEvent(new Event('resize'));
     } catch {
       location.href = u.href;
@@ -156,17 +172,20 @@
 
   document.addEventListener('pointerover', e => {
     const a = e.target.closest && e.target.closest('a[href]');
-    if (eligible(a) && a.pathname !== location.pathname) load(a.pathname).catch(() => {});
+    if (eligible(a) && a.pathname !== currentPath) load(a.pathname).catch(() => {});
   }, { passive: true });
 
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest('a[href]');
     if (!eligible(a)) return;
-    if (a.pathname === location.pathname && a.hash) return;
+    if (a.pathname === currentPath && a.hash) return;
     e.preventDefault();
-    swap(a.href, true);
+    swap(a.href, true, null);
   });
 
-  addEventListener('popstate', () => { swap(location.href, false); });
+  addEventListener('popstate', e => {
+    const savedY = e.state && typeof e.state.y === 'number' ? e.state.y : null;
+    swap(location.href, false, savedY);
+  });
 })();
