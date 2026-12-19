@@ -311,7 +311,7 @@
   </footer>
 
   <script src="/assets/deep.js?v=2" defer></script>
-  <script src="/assets/pond.js?v=3" defer></script>
+  <script src="/assets/pond.js?v=4" defer></script>
   <script src="/assets/prs.js?v=4" defer></script>
   <script src="/assets/stats.js?v=1" defer></script>
   <script type="module" src="/assets/contrib.js?v=7"></script>
@@ -356,6 +356,7 @@
     const cover = $('#slime-cover'), slides = [...cover.querySelectorAll('.slide')], tabs = [...cover.querySelectorAll('[role="tab"]')];
     let cur = 0, timer, live = false;
     const show = i => {
+      if (!cover.isConnected) { clearInterval(timer); return; }
       cur = (i + STUDIES.length) % STUDIES.length;
       const s = STUDIES[cur];
       slides.forEach((el, k) => el.classList.toggle('on', k === cur));

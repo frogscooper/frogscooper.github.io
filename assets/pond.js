@@ -53,3 +53,120 @@
     el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
   }));
 })();
+
+// Lightweight client-side tab/page swapper: prefetches internal pages on hover and swaps
+// .wrap.top + main#main in place so the starfield canvas and sticky header never reload.
+(() => {
+  if (!window.history || !history.pushState || !window.DOMParser) return;
+  const cache = new Map();
+  let seq = 0;
+
+  const eligible = a => {
+    if (!a || !a.href || a.origin !== location.origin) return false;
+    if (a.target && a.target !== '_self') return false;
+    if (a.hasAttribute('download')) return false;
+    if (/^\/(slime|assets|once)(\/|$)/.test(a.pathname)) return false;
+    if (/\.(pdf|png|jpe?g|webp|svg|json|txt|xml|zip)$/i.test(a.pathname)) return false;
+    return true;
+  };
+
+  const load = pathname => {
+    if (!cache.has(pathname)) {
+      cache.set(pathname, fetch(pathname, { credentials: 'same-origin' }).then(r => {
+        const ct = r.headers.get('content-type') || '';
+        if (!r.ok || !ct.includes('text/html')) throw new Error('non-html');
+        return r.text();
+      }).catch(err => { cache.delete(pathname); throw err; }));
+    }
+    return cache.get(pathname);
+  };
+
+  const ensureStyles = doc => {
+    const have = new Set([...document.querySelectorAll('link[rel="stylesheet"]')].map(l => new URL(l.href).pathname));
+    const waits = [];
+    doc.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+      const p = new URL(l.getAttribute('href'), location.origin).pathname;
+      if (have.has(p)) return;
+      const el = document.createElement('link');
+      el.rel = 'stylesheet';
+      el.href = l.getAttribute('href');
+      waits.push(new Promise(res => { el.onload = el.onerror = res; setTimeout(res, 300); }));
+      document.head.appendChild(el);
+    });
+    return Promise.all(waits);
+  };
+
+  const runScripts = doc => {
+    const tag = ++seq;
+    doc.querySelectorAll('body script').forEach(old => {
+      const src = old.getAttribute('src');
+      if (src && /(^|\/)(deep|pond)\.js(\?|$)/.test(src)) return;
+      const s = document.createElement('script');
+      if (old.type) s.type = old.type;
+      if (src) {
+        s.src = old.type === 'module' ? src + (src.includes('?') ? '&' : '?') + 'swap=' + tag : src;
+      } else {
+        s.textContent = old.textContent;
+      }
+      document.body.appendChild(s);
+      if (!src) s.remove();
+    });
+  };
+
+  const swap = async (href, push) => {
+    const u = new URL(href, location.origin);
+    const samePath = u.pathname === location.pathname;
+    if (samePath) {
+      if (push && u.hash !== location.hash) history.pushState({}, '', u.pathname + u.search + u.hash);
+      if (u.hash) {
+        const t = document.getElementById(u.hash.slice(1));
+        if (t) t.scrollIntoView();
+      } else {
+        scrollTo(0, 0);
+      }
+      return;
+    }
+    try {
+      const html = await load(u.pathname);
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const newTop = doc.querySelector('.wrap.top');
+      const newMain = doc.querySelector('main#main');
+      const curTop = document.querySelector('.wrap.top');
+      const curMain = document.querySelector('main#main');
+      if (!newTop || !newMain || !curTop || !curMain) { location.href = u.href; return; }
+      await ensureStyles(doc);
+      document.title = doc.title;
+      document.body.className = doc.body.className;
+      curTop.replaceWith(newTop);
+      curMain.replaceWith(newMain);
+      if (push) history.pushState({}, '', u.pathname + u.search + u.hash);
+      runScripts(doc);
+      if (u.hash) {
+        const t = document.getElementById(u.hash.slice(1));
+        if (t) t.scrollIntoView();
+        else scrollTo(0, 0);
+      } else {
+        scrollTo(0, 0);
+      }
+      dispatchEvent(new Event('resize'));
+    } catch {
+      location.href = u.href;
+    }
+  };
+
+  document.addEventListener('pointerover', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (eligible(a) && a.pathname !== location.pathname) load(a.pathname).catch(() => {});
+  }, { passive: true });
+
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!eligible(a)) return;
+    if (a.pathname === location.pathname && a.hash) return;
+    e.preventDefault();
+    swap(a.href, true);
+  });
+
+  addEventListener('popstate', () => { swap(location.href, false); });
+})();
