@@ -61,9 +61,22 @@
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let canvas = null, ctx = null, bgCanvas = null, bgCtx = null;
-  let VW = 0, VH = 0, PX = 3, raf = 0, lastT = 0, clock = 0;
+  let VW = 0, VH = 0, PX = 3, raf = 0, timer = 0, lastT = 0, clock = 0;
   let stars = [], flakes = [], chimneys = [], flickWins = [], flags = [], lanterns = [];
+  let aurEnv = null;
   let moonPos = { x: 0, y: 0, r: 10 }, bethPos = { x: 0, y: 0 }, shoot = { active: false, t: 10, x: 0, y: 0 };
+  const FRAME_MS = 50;   // ~20 fps: authentic pixel-art cadence, low CPU/GPU usage
+
+  // Parse #rrggbb to packed little-endian 0xAABBGGRR for fast ImageData writes
+  const packHex = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | ((n >> 16) & 0xff)) >>> 0;
+  };
+  const SKY_U32 = PAL.sky.map(packHex);
+  const HALO_U32 = packHex(PAL.snowMid);
+  const CORONA_U32 = packHex('#6a86b3');
+  const GOLD_U32 = packHex(PAL.gold);
+  const BETH_DIM_U32 = packHex('#5f5b62');
 
   const makeRng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
   const pxRect = (g, x, y, w, h, col) => {
@@ -152,19 +165,30 @@
     const compact = w <= 760;
     const groundY = VH - (compact ? 12 : 11);
 
-    // 1. Cold Bayer-dithered winter sky gradient (smooth transitions, no hard seams)
+    // 1. Cold Bayer-dithered winter sky gradient (written directly to a Uint32 ImageData buffer)
+    const imgData = g.createImageData ? g.createImageData(VW, VH) : null;
+    const buf = imgData ? new Uint32Array(imgData.data.buffer) : null;
+    const setPx = (x, y, col32, hex) => {
+      if (x < 0 || x >= VW || y < 0 || y >= VH) return;
+      if (buf) buf[y * VW + x] = col32;
+      else { g.fillStyle = hex; g.fillRect(x, y, 1, 1); }
+    };
     const bands = PAL.sky;
     for (let y = 0; y < VH; y++) {
       const f = (y / VH) * (bands.length - 1);
       const i = Math.min(bands.length - 2, Math.floor(f));
       const frac = f - i;
       for (let x = 0; x < VW; x++) {
-        g.fillStyle = bayerAt(x, y) < frac ? bands[i + 1] : bands[i];
-        g.fillRect(x, y, 1, 1);
+        const hi = bayerAt(x, y) < frac;
+        setPx(x, y, hi ? SKY_U32[i + 1] : SKY_U32[i], hi ? bands[i + 1] : bands[i]);
       }
     }
 
-    // 2. Moon + delicate airy 22-degree ice halo + faint moon-dogs (no harsh moire)
+    // Precompute aurora horizontal fade envelope once per resize
+    aurEnv = new Float32Array(VW);
+    for (let x = 0; x < VW; x++) aurEnv[x] = Math.pow(Math.sin((x / VW) * Math.PI), 1.4);
+
+    // 2. Moon + delicate airy 22-degree ice halo + faint moon-dogs (written into buffer)
     const mr = compact ? 10 : 11;
     const mx = Math.round(VW * (compact ? 0.8 : 0.88));
     const my = Math.round(VH * (compact ? 0.11 : 0.13));
@@ -177,32 +201,21 @@
         if (d <= mr + 1) continue;
         const x = mx + dx, y = my + dy;
         if (x < 0 || x >= VW || y < 0 || y >= VH) continue;
-        // quiet soft corona close to moon
         const corona = Math.max(0, 1 - (d - mr) / (mr * 1.35));
         const glow = corona * corona * 0.22;
-        // clean delicate single-pixel ice halo ring
         const rd = Math.abs(d - ringR);
         const ring = rd < 0.75 ? 0.16 : 0;
-        // subtle twin moon-dogs on left/right flanks of the ring
         const dogL = Math.max(0, 1 - Math.hypot((dx + ringR) / 1.8, dy / 3.8)) * 0.2;
         const dogR = Math.max(0, 1 - Math.hypot((dx - ringR) / 1.8, dy / 3.8)) * 0.2;
         const p = Math.max(glow, ring + dogL + dogR);
         if (p > 0.03 && bayerAt(x, y) < p) {
-          g.fillStyle = ring > 0.1 || dogL > 0.1 || dogR > 0.1 ? PAL.snowMid : '#6a86b3';
-          g.fillRect(x, y, 1, 1);
+          const isRing = ring > 0.1 || dogL > 0.1 || dogR > 0.1;
+          setPx(x, y, isRing ? HALO_U32 : CORONA_U32, isRing ? PAL.snowMid : '#6a86b3');
         }
       }
     }
-    // cratered moon disc
-    pxCircle(g, mx, my, mr, PAL.moonShade);
-    pxCircle(g, mx - 1, my - 1, mr - 1, PAL.moonMid);
-    pxCircle(g, mx - 2, my - 2, Math.max(3, mr - 4), PAL.moon);
-    pxCircle(g, mx + 3, my + 2, 2, PAL.moonShade);
-    pxCircle(g, mx - 3, my + 4, 1, PAL.moonShade);
-    pxCircle(g, mx + 1, my - 4, 1, PAL.moonShade);
-    pxRect(g, mx + 4, my + 1, 1, 1, PAL.moonMid);
 
-    // 3. Star of Bethlehem position (above church spire, opposite moon)
+    // 3. Star of Bethlehem glow (above church spire, opposite moon)
     bethPos = {
       x: Math.round(VW * (compact ? 0.2 : 0.19)),
       y: Math.round(VH * (compact ? 0.11 : 0.13)),
@@ -216,11 +229,23 @@
         if (x < 0 || x >= VW || y < 0 || y >= VH) continue;
         const p = Math.pow(1 - d / br, 2.2) * 0.3;
         if (bayerAt(x, y) < p) {
-          g.fillStyle = d < br * 0.42 ? PAL.gold : '#5f5b62';
-          g.fillRect(x, y, 1, 1);
+          const inner = d < br * 0.42;
+          setPx(x, y, inner ? GOLD_U32 : BETH_DIM_U32, inner ? PAL.gold : '#5f5b62');
         }
       }
     }
+
+    // Flush sky, moon halo, and Star of Bethlehem glow in a single putImageData call
+    if (imgData) g.putImageData(imgData, 0, 0);
+
+    // cratered moon disc
+    pxCircle(g, mx, my, mr, PAL.moonShade);
+    pxCircle(g, mx - 1, my - 1, mr - 1, PAL.moonMid);
+    pxCircle(g, mx - 2, my - 2, Math.max(3, mr - 4), PAL.moon);
+    pxCircle(g, mx + 3, my + 2, 2, PAL.moonShade);
+    pxCircle(g, mx - 3, my + 4, 1, PAL.moonShade);
+    pxCircle(g, mx + 1, my - 4, 1, PAL.moonShade);
+    pxRect(g, mx + 4, my + 1, 1, 1, PAL.moonMid);
 
     // 4. Sparse twinkling pixel stars (upper sky)
     const starCount = compact ? 42 : 76;
@@ -238,7 +263,7 @@
       });
     }
 
-    // Helper: crisp faceted mountain ridge with moonlit right-facing snow slopes
+    // Helper: crisp faceted mountain ridge with moonlit right-facing snow slopes (batched)
     const ridge = (baseY, amp, step, shadowCol, litCol, snowCol, drawSnow) => {
       const pts = [];
       let xCur = -step;
@@ -246,27 +271,37 @@
         pts.push([xCur, Math.round(baseY - amp * (0.28 + 0.72 * rnd()))]);
         xCur += Math.round(step * R(0.65, 1.25));
       }
+      const litPath = [], snowPath = [];
+      g.fillStyle = shadowCol;
       for (let i = 0; i < pts.length - 1; i++) {
         const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
         const dxSpan = Math.max(1, x1 - x0);
-        const goingDown = y1 > y0;     // right-facing slope catches moonlight
+        const goingDown = y1 > y0;
         for (let x = Math.max(0, x0); x <= Math.min(VW - 1, x1); x++) {
           const t = (x - x0) / dxSpan;
           const top = Math.round(y0 + (y1 - y0) * t);
-          for (let y = top; y < VH; y++) {
-            const d = y - top;
-            if (drawSnow && goingDown && d < 3 && y < baseY - amp * 0.35) {
-              g.fillStyle = d === 0 ? snowCol : litCol;
-            } else if (drawSnow && goingDown && y < baseY - amp * 0.42 && d < Math.max(2, (1 - t) * 14) && bayerAt(x, y) < 0.85) {
-              g.fillStyle = d < 5 ? snowCol : litCol;
-            } else if (goingDown && d < Math.max(4, (1 - t) * 18) && bayerAt(x, y) < 0.25) {
-              g.fillStyle = litCol;
-            } else {
-              g.fillStyle = shadowCol;
+          g.fillRect(x, top, 1, VH - top);
+          if (!goingDown) continue;
+          const maxD = Math.min(VH - top, Math.max(4, Math.ceil((1 - t) * 18)));
+          for (let d = 0; d < maxD; d++) {
+            const y = top + d;
+            if (drawSnow && d < 3 && y < baseY - amp * 0.35) {
+              (d === 0 ? snowPath : litPath).push(x, y);
+            } else if (drawSnow && y < baseY - amp * 0.42 && d < Math.max(2, (1 - t) * 14) && bayerAt(x, y) < 0.85) {
+              (d < 5 ? snowPath : litPath).push(x, y);
+            } else if (bayerAt(x, y) < 0.25) {
+              litPath.push(x, y);
             }
-            g.fillRect(x, y, 1, 1);
           }
         }
+      }
+      if (litPath.length) {
+        g.fillStyle = litCol;
+        for (let i = 0; i < litPath.length; i += 2) g.fillRect(litPath[i], litPath[i + 1], 1, 1);
+      }
+      if (snowPath.length) {
+        g.fillStyle = snowCol;
+        for (let i = 0; i < snowPath.length; i += 2) g.fillRect(snowPath[i], snowPath[i + 1], 1, 1);
       }
     };
 
@@ -570,15 +605,15 @@
       }
     }
 
-    // 10. Foreground snowbank drift (drawn before front houses so warm spills layer over it!)
+    // 10. Foreground snowbank drift (drawn in vertical runs, ~100x fewer fillRects)
     for (let x = 0; x < VW; x++) {
       const wave = Math.round(Math.sin(x * 0.055) * 1.4 + Math.cos(x * 0.13) * 0.8);
       const gy = groundY + wave;
-      for (let y = gy; y < VH; y++) {
+      if (gy < VH) { g.fillStyle = PAL.snow; g.fillRect(x, gy, 1, 1); }
+      if (gy + 1 < VH) { g.fillStyle = PAL.snowMid; g.fillRect(x, gy + 1, 1, Math.min(2, VH - gy - 1)); }
+      for (let y = gy + 3; y < VH; y++) {
         const d = y - gy;
-        if (d === 0) g.fillStyle = PAL.snow;
-        else if (d < 3) g.fillStyle = PAL.snowMid;
-        else if (d < 6) g.fillStyle = bayerAt(x, y) < 0.5 ? PAL.snowShade : PAL.snowMid;
+        if (d < 6) g.fillStyle = bayerAt(x, y) < 0.5 ? PAL.snowShade : PAL.snowMid;
         else g.fillStyle = bayerAt(x, y) < (d - 6) / 6 ? PAL.snowDeep : PAL.snowShade;
         g.fillRect(x, y, 1, 1);
       }
@@ -627,7 +662,7 @@
     });
   };
 
-  // Draw one frame: blit static pixel scene, then overlay animated aurora, stars, Star of
+  // Draw one frame: blit static pixel scene, then overlay batched animated aurora, stars, Star of
   // Bethlehem, chimney smoke, candle flicker, castle pennants, shooting star, and pixel snow.
   const drawFrame = (dt, animate) => {
     const g = ctx;
@@ -636,44 +671,63 @@
 
     if (animate) clock += dt;
     const t = clock;
+    const batch = (col, pts, sz = 1) => {
+      if (!pts.length) return;
+      g.fillStyle = col;
+      if (g.beginPath) {
+        g.beginPath();
+        for (let i = 0; i < pts.length; i += 2) g.rect(pts[i], pts[i + 1], sz, sz);
+        g.fill();
+      } else {
+        for (let i = 0; i < pts.length; i += 2) g.fillRect(pts[i], pts[i + 1], sz, sz);
+      }
+    };
 
-    // Silky 1px pixel-grid aurora curtain high in the sky (no 2x2 hashtag aliasing)
+    // Silky 1px pixel-grid aurora curtain, batched into just 3 draw calls total
     const aurBase = Math.round(VH * (VW < VH ? 0.24 : 0.21));
+    const aurMaxY = VH * 0.48;
+    const a0 = [], a1 = [], a2 = [];
     for (let x = 0; x < VW; x++) {
-      const nx = x / VW;
-      const env = Math.pow(Math.sin(nx * Math.PI), 1.4);     // fades softly toward screen edges
+      const env = aurEnv[x];
+      if (env < 0.08) continue;
       const wave = Math.sin(x * 0.02 + t * 0.16) * 7 + Math.cos(x * 0.043 - t * 0.1) * 4;
       const curtainH = Math.round((13 + Math.sin(x * 0.032 + t * 0.2) * 5) * (0.45 + 0.55 * env));
       const top = Math.round(aurBase + wave);
       const streak = 0.68 + 0.32 * Math.sin(x * 0.19 + t * 0.45);
+      const baseP = env * streak * 0.28;
       for (let dy = 0; dy < curtainH; dy++) {
         const y = top + dy;
-        if (y < 2 || y > VH * 0.48) continue;
+        if (y < 2 || y > aurMaxY) continue;
         const vFade = Math.sin((dy / curtainH) * Math.PI);
-        const p = vFade * vFade * env * streak * 0.28;
+        const p = vFade * vFade * baseP;
         if (p > 0.03 && bayerAt(x, y) < p) {
           const frac = dy / curtainH;
-          g.fillStyle = frac < 0.35 ? PAL.aurora[2] : (frac < 0.72 ? PAL.aurora[1] : PAL.aurora[0]);
-          g.fillRect(x, y, 1, 1);
+          if (frac < 0.35) a2.push(x, y);
+          else if (frac < 0.72) a1.push(x, y);
+          else a0.push(x, y);
         }
       }
     }
+    batch(PAL.aurora[0], a0);
+    batch(PAL.aurora[1], a1);
+    batch(PAL.aurora[2], a2);
 
-    // Twinkling pixel stars
+    // Twinkling pixel stars, batched by color + 2 brightness buckets (4 calls total)
+    const sWarmLo = [], sWarmHi = [], sCoolLo = [], sCoolHi = [];
     for (const s of stars) {
       const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
-      const col = s.warm ? PAL.goldHi : PAL.moon;
-      g.globalAlpha = 0.35 + tw * 0.65;
-      g.fillStyle = col;
-      g.fillRect(s.x, s.y, 1, 1);
+      const target = s.warm ? (tw > 0.5 ? sWarmHi : sWarmLo) : (tw > 0.5 ? sCoolHi : sCoolLo);
+      target.push(s.x, s.y);
       if (s.big && tw > 0.62) {
-        g.globalAlpha = (tw - 0.6) * 1.4;
-        g.fillRect(s.x - 1, s.y, 1, 1);
-        g.fillRect(s.x + 1, s.y, 1, 1);
-        g.fillRect(s.x, s.y - 1, 1, 1);
-        g.fillRect(s.x, s.y + 1, 1, 1);
+        target.push(s.x - 1, s.y, s.x + 1, s.y, s.x, s.y - 1, s.x, s.y + 1);
       }
     }
+    g.globalAlpha = 0.45;
+    batch(PAL.goldHi, sWarmLo);
+    batch(PAL.moon, sCoolLo);
+    g.globalAlpha = 0.95;
+    batch(PAL.goldHi, sWarmHi);
+    batch(PAL.moon, sCoolHi);
     g.globalAlpha = 1;
 
     // Star of Bethlehem (crisp gold/ivory 8-point pixel sparkle above church spire)
@@ -682,17 +736,17 @@
     const rx = 10 + bp, ryTop = 12 + bp, ryBot = 17 + bp, rd = 5 + Math.round(bp * 0.5);
     pxRect(g, bx, by - ryTop, 1, ryTop + ryBot + 1, PAL.gold);
     pxRect(g, bx - rx, by, rx * 2 + 1, 1, PAL.gold);
+    const bGold = [], bHi = [];
     for (let i = 1; i <= rd; i++) {
-      g.fillStyle = i <= 3 ? PAL.goldHi : PAL.gold;
-      g.fillRect(bx - i, by - i, 1, 1);
-      g.fillRect(bx + i, by - i, 1, 1);
-      g.fillRect(bx - i, by + i, 1, 1);
-      g.fillRect(bx + i, by + i, 1, 1);
+      const dest = i <= 3 ? bHi : bGold;
+      dest.push(bx - i, by - i, bx + i, by - i, bx - i, by + i, bx + i, by + i);
     }
+    batch(PAL.gold, bGold);
+    batch(PAL.goldHi, bHi);
     pxRect(g, bx - 1, by - 1, 3, 3, PAL.goldHi);
-    pxRect(g, bx, by, 1, 1, '#ffffff');
     pxRect(g, bx, by - 4, 1, 9, PAL.goldHi);
     pxRect(g, bx - 4, by, 9, 1, PAL.goldHi);
+    pxRect(g, bx, by, 1, 1, '#ffffff');
 
     // Rare faint pixel shooting star
     if (animate) {
@@ -712,66 +766,62 @@
         } else {
           const hx = Math.round(shoot.x + p * 75);
           const hy = Math.round(shoot.y + p * 26);
-          for (let i = 0; i < 14; i++) {
-            const tx = hx - i * 2, ty = hy - Math.round(i * 0.7);
-            g.globalAlpha = (1 - i / 14) * (1 - p * 0.6);
-            g.fillStyle = i < 2 ? '#ffffff' : PAL.moonMid;
-            g.fillRect(tx, ty, 1, 1);
-          }
+          const tail = [];
+          for (let i = 2; i < 14; i++) tail.push(hx - i * 2, hy - Math.round(i * 0.7));
+          g.globalAlpha = 0.55 * (1 - p * 0.6);
+          batch(PAL.moonMid, tail);
+          g.globalAlpha = 1 - p * 0.5;
+          batch('#ffffff', [hx, hy, hx - 2, hy - 1]);
           g.globalAlpha = 1;
         }
       }
     }
 
-    // Flapping red castle pennants
+    // Flapping red castle pennants (batched)
+    const flHi = [], flLo = [];
     for (const fl of flags) {
-      const wave = Math.sin(t * 3.4 + fl.phase);
-      const lift = wave > 0.3 ? -1 : 0;
-      g.fillStyle = PAL.flagHi;
-      g.fillRect(fl.x, fl.y, 2, 1);
-      g.fillStyle = PAL.flag;
-      g.fillRect(fl.x + 2, fl.y + lift, 2, 1);
-      g.fillRect(fl.x, fl.y + 1, 1, 1);
+      const lift = Math.sin(t * 3.4 + fl.phase) > 0.3 ? -1 : 0;
+      flHi.push(fl.x, fl.y, fl.x + 1, fl.y);
+      flLo.push(fl.x + 2, fl.y + lift, fl.x + 3, fl.y + lift, fl.x, fl.y + 1);
     }
+    batch(PAL.flagHi, flHi);
+    batch(PAL.flag, flLo);
 
     // Gentle candlelit shimmer on a subset of lit windows
+    const archCuts = [];
     for (const w of flickWins) {
       const f = Math.sin(t * w.speed + w.phase);
-      if (f > 0.45) {
-        g.fillStyle = PAL.lit[0];
-        g.fillRect(w.x, w.y, w.w, w.h);
-      } else if (f < -0.55) {
-        g.fillStyle = PAL.lit[2];
-        g.fillRect(w.x, w.y, w.w, w.h);
-      }
-      if (w.arch) {
-        g.fillStyle = PAL.castle;
-        g.fillRect(w.x, w.y, 1, 1);
-        g.fillRect(w.x + w.w - 1, w.y, 1, 1);
-      }
+      if (f > 0.45) { g.fillStyle = PAL.lit[0]; g.fillRect(w.x, w.y, w.w, w.h); }
+      else if (f < -0.55) { g.fillStyle = PAL.lit[2]; g.fillRect(w.x, w.y, w.w, w.h); }
+      else continue;
+      if (w.arch) archCuts.push(w.x, w.y, w.x + w.w - 1, w.y);
     }
+    batch(PAL.castle, archCuts);
 
     // Tiny street lantern flicker
-    for (const l of lanterns) {
-      g.fillStyle = Math.sin(t * 3.2 + l.phase) > 0.5 ? '#ffffff' : PAL.lit[0];
-      g.fillRect(l.x, l.y, 1, 1);
-    }
+    const lHi = [], lLo = [];
+    for (const l of lanterns) (Math.sin(t * 3.2 + l.phase) > 0.5 ? lHi : lLo).push(l.x, l.y);
+    batch('#ffffff', lHi);
+    batch(PAL.lit[0], lLo);
 
-    // Rising pixel chimney smoke curls
+    // Rising pixel chimney smoke curls, batched into 2 alpha buckets
+    const sm1 = [], sm2 = [];
     for (const ch of chimneys) {
       for (let i = 0; i < 4; i++) {
-        const life = ((t * 0.2 + ch.phase + i * 0.25) % 1);
+        const life = (t * 0.2 + ch.phase + i * 0.25) % 1;
         const sx = Math.round(ch.x + life * 11 + Math.sin(life * 5 + ch.phase) * 1.4);
         const sy = Math.round(ch.y - life * 19);
-        const sz = life > 0.45 ? 2 : 1;
-        g.globalAlpha = Math.sin(life * Math.PI) * 0.42;
-        g.fillStyle = PAL.smoke;
-        g.fillRect(sx, sy, sz, sz);
+        (life > 0.45 ? sm2 : sm1).push(sx, sy);
       }
     }
+    g.globalAlpha = 0.34;
+    batch(PAL.smoke, sm1, 1);
+    g.globalAlpha = 0.2;
+    batch(PAL.smoke, sm2, 2);
     g.globalAlpha = 1;
 
-    // Crisp falling pixel snow
+    // Crisp falling pixel snow, batched into 3 draw calls total
+    const fMid = [], fHi1 = [], fHi2 = [];
     for (const f of flakes) {
       if (animate) {
         f.y += f.vy * dt;
@@ -780,39 +830,52 @@
         if (f.y > VH + 2) { f.y = -2; f.x = Math.random() * VW; }
         if (f.x > VW + 2) f.x = -2; else if (f.x < -2) f.x = VW + 2;
       }
-      g.fillStyle = f.col;
-      g.fillRect(f.x | 0, f.y | 0, f.sz, f.sz);
+      const x = f.x | 0, y = f.y | 0;
+      if (f.col === PAL.snowMid) fMid.push(x, y);
+      else if (f.sz === 2) fHi2.push(x, y);
+      else fHi1.push(x, y);
     }
+    batch(PAL.snowMid, fMid, 1);
+    batch(PAL.snow, fHi1, 1);
+    batch(PAL.snow, fHi2, 2);
   };
 
-  let resizeT = 0;
   const start = () => {
     if (canvas) return;
     canvas = document.createElement('canvas');
     canvas.className = 'xmas-px';
     canvas.setAttribute('aria-hidden', 'true');
     // Set layout styles inline so getBoundingClientRect() is exact before external CSS finishes loading
-    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:-1;display:block;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges';
+    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:-1;display:block;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;transform:translateZ(0);contain:strict';
     document.body.append(canvas);
     ctx = canvas.getContext('2d');
     buildScene();
     drawFrame(0, false);
 
+    // Cap animation at ~20 fps: matches crisp pixel art and saves massive GPU/battery overhead
+    const schedule = () => {
+      if (motion.matches || document.hidden) { raf = 0; timer = 0; return; }
+      timer = setTimeout(() => {
+        timer = 0;
+        raf = requestAnimationFrame(loop);
+      }, FRAME_MS);
+    };
     const loop = (now) => {
-      const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
+      raf = 0;
+      const dt = Math.min(0.1, (now - lastT) / 1000 || 0);
       lastT = now;
       drawFrame(dt, true);
-      raf = requestAnimationFrame(loop);
+      schedule();
     };
 
     const syncMotion = () => {
       if (motion.matches || document.hidden) {
-        cancelAnimationFrame(raf);
-        raf = 0;
+        clearTimeout(timer); timer = 0;
+        cancelAnimationFrame(raf); raf = 0;
         drawFrame(0, false);
-      } else if (!raf) {
+      } else if (!raf && !timer) {
         lastT = performance.now();
-        raf = requestAnimationFrame(loop);
+        schedule();
       }
     };
 

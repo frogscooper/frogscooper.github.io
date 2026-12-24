@@ -4,6 +4,8 @@
 // blue-black to a dull ember. A gauge on the right reads the redshift. Redraws only on scroll,
 // resize and a slow twinkle (paused for reduced motion and hidden tabs).
 (() => {
+  // Skip the deep-field canvas, sprites, gauge, and scroll loop while the Christmas scene is active.
+  if (document.documentElement.classList.contains('xmas')) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const c = document.createElement('canvas');
   c.setAttribute('aria-hidden', 'true');

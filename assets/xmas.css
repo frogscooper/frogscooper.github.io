@@ -34,6 +34,21 @@ html.xmas .xmas-frog { display: inline-block; width: 22px; height: 30px; margin:
 html.xmas body > canvas:not(.xmas-px),
 html.xmas .zgauge { display: none; }
 
+/* avoid heavy backdrop-filter blur repaints over the animated pixel-art canvas while scrolling */
+html.xmas {
+  --paper: rgba(10, 13, 24, .88);
+  --pad: rgba(14, 18, 32, .9);
+  --panel: rgba(14, 18, 32, .9);
+}
+html.xmas .d-deep :is(.gh .pfp, .gh .nums, .gh .langs, .gh .who, .gh .side, .shelf, .tabs),
+html.xmas .bar,
+html.xmas footer {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.xmas .bar { background: rgba(4, 6, 14, .88); }
+html.xmas .d-deep .gh .nums div { background: rgba(10, 13, 24, .9); }
+
 /* pixel-art snowy town, castle, winter sky, and falling snow on one crisp integer-scaled canvas */
 .xmas-px {
   position: fixed;
@@ -46,7 +61,9 @@ html.xmas .zgauge { display: none; }
   pointer-events: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  transform: translateZ(0);
+  contain: strict;
 }
 
 /* keep footer links crisp over the rooftops */
-html.xmas footer { background: rgba(4, 6, 14, .76); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+html.xmas footer { background: rgba(4, 6, 14, .88); }
