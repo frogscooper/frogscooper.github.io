@@ -26,7 +26,7 @@ body { font-family: var(--sans); font-size: 15px; color: var(--ink); }
 ::selection { background: var(--leaf); color: var(--deep); }
 .bar { background: color-mix(in srgb, var(--board) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .id strong { font: 700 17px/1.1 var(--slab); }
-.id strong::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--leaf); vertical-align: 2px; }
+.id strong::before { content: ""; display: inline-block; width: 24px; height: 24px; margin: -5px 8px -5px 0; vertical-align: middle; background: url("/assets/frog.svg?v=2") center/contain no-repeat; image-rendering: pixelated; }
 .id span { color: var(--muted); font-family: var(--mono); font-size: 11px; }
 .pondview { height: 28px; }
 footer { background: none; border-top: 1px solid var(--line); }

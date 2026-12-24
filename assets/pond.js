@@ -2,15 +2,30 @@
 // switch and the favicon, assets/frog.svg) and keeps it alive: it blinks now and then, its pupils
 // follow the cursor, and it hops when you poke it.
 (() => {
-  // 11x9 grid. w = eye white; the pupils and the closed lids are drawn separately below.
-  const FROG = ['.ddd...ddd.', 'dwwwd.dwwwd', 'dwwwdgdwwwd', 'dgggggggggd', 'dgpgggggpgd', 'dgdgggggdgd', 'dggdddddggd', '.dgggggggd.', '..ddddddd..'];
-  const INK = { d: '#3b2416', g: '#c8935e', w: '#ffffff', p: '#e39a86' };
-  const px = (x, y, fill, cls = '') => `<rect${cls && ` class="${cls}"`} x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`;
-  const body = FROG.map((r, y) => [...r].map((c, x) => INK[c] ? px(x, y, INK[c]) : '').join('')).join('');
-  // Closed: the top row of each eye turns to skin, the bottom row to a dark lash line.
-  const lids = [1, 2, 3, 7, 8, 9].map(x => px(x, 1, INK.g) + px(x, 2, INK.d)).join('');
-  const svg = `<svg viewBox="0 0 11 9" shape-rendering="crispEdges">${body}` +
-    `<g class="pupils">${px(2, 2, '#111111', 'pl')}${px(8, 2, '#111111', 'pr')}</g><g class="lids">${lids}</g></svg>`;
+  // 16x16 plum-blossom hat frog matching assets/frog.svg, with blink and cursor-tracking pupils.
+  const px = (x, y, fill, w = 1, h = 1, cls = '') => `<rect${cls && ` class="${cls}"`} x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const body =
+    px(4, 0, '#1b1111', 8, 1) + px(3, 1, '#1b1111', 1, 3) + px(12, 1, '#1b1111', 1, 3) +
+    px(4, 1, '#32201e', 8, 2) + px(4, 1, '#4a312d', 3, 1) +
+    px(4, 3, '#c93640', 8, 1) + px(4, 3, '#ea585e', 3, 1) +
+    px(2, 4, '#1b1111', 12, 1) + px(3, 4, '#2a1a18', 10, 1) +
+    px(3, 5, '#dfad55', 10, 1) + px(2, 5, '#1b1111') + px(13, 5, '#1b1111') +
+    px(10, 1, '#f7b9ca') + px(9, 2, '#f7b9ca') + px(11, 2, '#f7b9ca') + px(10, 3, '#f7b9ca') + px(10, 2, '#ffd97a') +
+    px(2, 6, '#c93640') + px(2, 7, '#e8585e') +
+    px(2, 6, '#3b2416', 4, 1) + px(10, 6, '#3b2416', 4, 1) +
+    px(1, 7, '#3b2416', 1, 2) + px(6, 7, '#3b2416', 1, 2) + px(9, 7, '#3b2416', 1, 2) + px(14, 7, '#3b2416', 1, 2) +
+    px(2, 7, '#fffaf4', 4, 2) + px(10, 7, '#fffaf4', 4, 2) +
+    px(7, 7, '#c8935e', 2, 2) + px(7, 6, '#3b2416', 2, 1) +
+    px(1, 9, '#3b2416', 1, 4) + px(14, 9, '#3b2416', 1, 4) +
+    px(2, 9, '#c8935e', 12, 4) + px(2, 9, '#ddb07e', 3, 1) +
+    px(2, 13, '#3b2416') + px(13, 13, '#3b2416') + px(3, 13, '#a87344', 10, 1) + px(3, 14, '#3b2416', 10, 1) +
+    px(3, 10, '#e8878e', 2, 1) + px(11, 10, '#e8878e', 2, 1) +
+    px(5, 11, '#3b2416') + px(10, 11, '#3b2416') + px(6, 12, '#3b2416', 4, 1);
+  // Closed: top row of each eye turns to skin, bottom row to a dark lash line.
+  const lids = [2, 3, 4, 5, 10, 11, 12, 13].map(x => px(x, 7, '#c8935e') + px(x, 8, '#3b2416')).join('');
+  const svg = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges">${body}` +
+    `<g class="pupils">${px(4, 7, '#3b1d22', 1, 2, 'pl')}${px(4, 7, '#d64550', 1, 1, 'plg')}${px(11, 7, '#3b1d22', 1, 2, 'pr')}${px(11, 7, '#d64550', 1, 1, 'prg')}</g>` +
+    `<g class="lids">${lids}</g></svg>`;
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -38,9 +53,12 @@
         const far = Math.hypot(dx, dy) > r.width * .6;
         const sx = far ? Math.sign(Math.round(dx / Math.max(1, Math.abs(dy) + Math.abs(dx)) * 1.6)) : 0;
         const sy = far && dy < -Math.abs(dx) * .5 ? -1 : 0;
-        el.querySelector('.pl').setAttribute('x', 2 + sx);
-        el.querySelector('.pr').setAttribute('x', 8 + sx);
-        el.querySelectorAll('.pupils rect').forEach(p => p.setAttribute('y', 2 + sy));
+        const lx = 4 + sx, rx = 11 + sx;
+        el.querySelector('.pl').setAttribute('x', lx);
+        el.querySelector('.plg').setAttribute('x', lx);
+        el.querySelector('.pr').setAttribute('x', rx);
+        el.querySelector('.prg').setAttribute('x', rx);
+        el.querySelectorAll('.pupils rect').forEach(p => p.setAttribute('y', 7 + (sy < 0 ? 0 : 0)));
       });
     };
     addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; raf ||= requestAnimationFrame(look); }, { passive: true });
