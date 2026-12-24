@@ -1,0 +1,35 @@
+/* frogscooper.dev, holiday theme. Only applies while xmas.js has put class "xmas" on <html>,
+   which it does from dec 1 through jan 1 (or with ?xmas=1). */
+
+/* red and green accents in place of the ice blue */
+html.xmas {
+  --moss: #7ee2a0;
+  --leaf: #ff8a80;
+  --f1: #1f4d33;
+  --f2: #3f9a61;
+  --f3: #ec6a62;
+  --f4: #ffc2bc;
+}
+html.xmas .btn.ink:hover { background: #ffb3ac; }
+html.xmas .d-deep .seek { background: rgba(255, 138, 128, .08); border-color: rgba(255, 138, 128, .32); }
+html.xmas .d-deep .gh .pfp,
+html.xmas .d-deep .page-head .pfp { border-color: rgba(126, 226, 160, .38); box-shadow: 0 0 36px rgba(70, 170, 110, .22), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+html.xmas .d-deep .who h1 { background-image: linear-gradient(100deg, #ffffff 30%, #ff9a92 68%, #7ee2a0); }
+html.xmas .d-deep .gh .nums .big b { text-shadow: 0 0 22px rgba(255, 138, 128, .55); }
+html.xmas .d-deep .tabs a[aria-current] { background: rgba(126, 226, 160, .12); box-shadow: inset 0 0 0 1px rgba(126, 226, 160, .38); }
+html.xmas .d-deep .grid > .card:hover,
+html.xmas .d-deep .note-item:hover { border-color: rgba(255, 138, 128, .42); }
+html.xmas .d-deep .notes-col:last-child { border-left-color: rgba(126, 226, 160, .22); }
+@media (max-width: 760px) {
+  html.xmas .d-deep .notes-col:last-child { border-top-color: rgba(126, 226, 160, .22); }
+}
+
+/* heatmap: levels 1 and 2 green, 3 and 4 red, each step brighter than the one before */
+
+/* the header's accent dot becomes the pixel frog in a santa hat */
+html.xmas .id strong::before { display: none; }
+html.xmas .xmas-frog { display: inline-block; width: 22px; height: 30px; margin: -7px 8px -6px 0; vertical-align: middle; image-rendering: pixelated; }
+
+/* snow sits above the star field (z-index -1) and below the page content */
+.xmas-snow { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; display: block; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .xmas-snow { display: none; } }
