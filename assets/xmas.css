@@ -26,10 +26,6 @@ html.xmas .d-deep .notes-col:last-child { border-left-color: rgba(126, 226, 160,
 
 /* heatmap: levels 1 and 2 green, 3 and 4 red, each step brighter than the one before */
 
-/* the header's accent dot becomes the pixel frog in a santa hat */
-html.xmas .id strong::before { display: none; }
-html.xmas .xmas-frog { display: inline-block; width: 22px; height: 30px; margin: -7px 8px -6px 0; vertical-align: middle; image-rendering: pixelated; }
-
 /* hide the regular deep-field stars, galaxies, and redshift gauge while xmas is active */
 html.xmas body > canvas:not(.xmas-px),
 html.xmas .zgauge { display: none; }

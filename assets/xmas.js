@@ -12,23 +12,6 @@
   if (!on) return;
   root.classList.add('xmas');
 
-  // the tab icon is the pixel frog; swap in the one wearing a hat
-  const icon = document.querySelector('link[rel="icon"]');
-  if (icon) icon.href = '/assets/frog-xmas.svg';
-
-  // the site's frog, in the header next to the wordmark, hat included
-  const addFrog = () => {
-    const id = document.querySelector('.bar .id strong');
-    if (!id || id.querySelector('.xmas-frog')) return;
-    const img = document.createElement('img');
-    img.className = 'xmas-frog';
-    img.src = '/assets/frog-xmas.svg';
-    img.alt = '';
-    img.width = 22;
-    img.height = 30;
-    id.prepend(img);
-  };
-
   // Pixel-art winter backdrop: cold Bayer-dithered sky, subtle aurora curtains, Star of Bethlehem,
   // cratered full moon with 22-degree ice halo and moon dogs, snowy mountain ridges, a Gothic
   // castle on its crag with flapping red pennants, a snowy European old town with church spire,
@@ -892,7 +875,7 @@
     syncMotion();
   };
 
-  const init = () => { addFrog(); start(); };
+  const init = () => { start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
