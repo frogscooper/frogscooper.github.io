@@ -29,321 +29,807 @@
     id.prepend(img);
   };
 
-  // light snowfall on a fixed canvas behind the page. skipped for reduced motion.
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let canvas = null, raf = 0, flakes = [], W = 0, H = 0, last = 0;
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  // Pixel-art winter backdrop: cold Bayer-dithered sky, subtle aurora curtains, Star of Bethlehem,
+  // cratered full moon with 22-degree ice halo and moon dogs, snowy mountain ridges, a Gothic
+  // castle on its crag with flapping red pennants, a snowy European old town with church spire,
+  // stepped gables, smoking chimneys, warm hearthlight spilling onto the snow, wrought-iron street
+  // lanterns, twinkling stars, rare shooting star, and two-depth falling pixel snow.
+  const BAYER = [
+     0,  8,  2, 10,
+    12,  4, 14,  6,
+     3, 11,  1,  9,
+    15,  7, 13,  5,
+  ];
+  const bayerAt = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 
-  const fit = () => {
-    W = innerWidth; H = innerHeight;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    const n = Math.round(Math.min(130, Math.max(30, W * H / 14000)));
-    flakes = Array.from({ length: n }, () => {
-      const z = Math.random();                  // depth: 0 distant .. 1 near
+  const PAL = {
+    sky: ['#050918', '#0a142d', '#112147', '#1a315e', '#264376', '#32538a'],
+    aurora: ['#255c78', '#3c8390', '#63a9ae'],
+    far: '#182644', farSnow: '#7c96bd', farMid: '#486087',
+    near: '#101930', nearSnow: '#5f79a1',
+    castle: '#0f172b', castleLit: '#1a2745', castleEdge: '#3b5280',
+    back: '#121b33', backEdge: '#273a61',
+    front: '#090e1c', frontEdge: '#1e2f52',
+    snow: '#e4eefb', snowMid: '#adc2de', snowShade: '#6981a6', snowDeep: '#3a4f73',
+    lit: ['#fff2be', '#ffcb6b', '#e5923d'], dark: '#182442',
+    flag: '#a8263b', flagHi: '#d43f52',
+    gold: '#e7bc5c', goldHi: '#fff4c8',
+    moon: '#f5f9ff', moonMid: '#d5e3f7', moonShade: '#a4b9d8', halo: '#9db9e2',
+    smoke: '#9fb3d4',
+    lamp: '#1e2842',
+  };
+
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let canvas = null, ctx = null, bgCanvas = null, bgCtx = null;
+  let VW = 0, VH = 0, PX = 3, raf = 0, lastT = 0, clock = 0;
+  let stars = [], flakes = [], chimneys = [], flickWins = [], flags = [], lanterns = [];
+  let moonPos = { x: 0, y: 0, r: 10 }, bethPos = { x: 0, y: 0 }, shoot = { active: false, t: 10, x: 0, y: 0 };
+
+  const makeRng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const pxRect = (g, x, y, w, h, col) => {
+    g.fillStyle = col;
+    g.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0));
+  };
+  const pxLine = (g, x0, y0, x1, y1, col, w = 1) => {
+    x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
+    let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    g.fillStyle = col;
+    for (;;) {
+      g.fillRect(x0, y0, w, w);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  };
+  const pxTri = (g, x0, y0, x1, y1, x2, y2, col) => {
+    const pts = [[x0, y0], [x1, y1], [x2, y2]].sort((a, b) => a[1] - b[1]);
+    const [ax, ay] = pts[0], [bx, by] = pts[1], [cx, cy] = pts[2];
+    const minY = Math.floor(ay), maxY = Math.ceil(cy);
+    g.fillStyle = col;
+    for (let y = minY; y <= maxY; y++) {
+      const tAC = cy === ay ? 0 : (y - ay) / (cy - ay);
+      const xAC = ax + (cx - ax) * tAC;
+      let xOther;
+      if (y < by) {
+        const tAB = by === ay ? 0 : (y - ay) / (by - ay);
+        xOther = ax + (bx - ax) * tAB;
+      } else {
+        const tBC = cy === by ? 0 : (y - by) / (cy - by);
+        xOther = bx + (cx - bx) * tBC;
+      }
+      const lx = Math.round(Math.min(xAC, xOther));
+      const rx = Math.round(Math.max(xAC, xOther));
+      if (rx >= lx) g.fillRect(lx, y, rx - lx + 1, 1);
+    }
+  };
+  const pxCircle = (g, cx, cy, r, col, dither = 1) => {
+    const r2 = r * r;
+    g.fillStyle = col;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy <= r2) {
+          const x = (cx + dx) | 0, y = (cy + dy) | 0;
+          if (dither >= 1 || bayerAt(x, y) < dither) g.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  };
+
+  // Paint the static pixel scene once per resize onto bgCanvas
+  const buildScene = () => {
+    const box = canvas.getBoundingClientRect();
+    const w = Math.max(1, box.width || innerWidth);
+    const h = Math.max(1, box.height || innerHeight);
+    const newPX = w <= 760 ? 2 : 3;
+    const newVW = Math.max(160, Math.round(w / newPX));
+    const newVH = Math.max(160, Math.round(h / newPX));
+    if (bgCanvas && newVW === VW && newVH === VH && newPX === PX) return;
+    PX = newPX;
+    VW = newVW;
+    VH = newVH;
+
+    canvas.width = VW;
+    canvas.height = VH;
+    if (!bgCanvas) { bgCanvas = document.createElement('canvas'); bgCtx = bgCanvas.getContext('2d'); }
+    bgCanvas.width = VW;
+    bgCanvas.height = VH;
+    const g = bgCtx;
+    g.imageSmoothingEnabled = false;
+
+    const rnd = makeRng(11);
+    const R = (a, b) => a + (b - a) * rnd();
+    const RI = (a, b) => Math.floor(R(a, b + 1));
+
+    chimneys = [];
+    flickWins = [];
+    flags = [];
+    lanterns = [];
+    stars = [];
+
+    const compact = w <= 760;
+    const groundY = VH - (compact ? 12 : 11);
+
+    // 1. Cold Bayer-dithered winter sky gradient (smooth transitions, no hard seams)
+    const bands = PAL.sky;
+    for (let y = 0; y < VH; y++) {
+      const f = (y / VH) * (bands.length - 1);
+      const i = Math.min(bands.length - 2, Math.floor(f));
+      const frac = f - i;
+      for (let x = 0; x < VW; x++) {
+        g.fillStyle = bayerAt(x, y) < frac ? bands[i + 1] : bands[i];
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // 2. Moon + delicate airy 22-degree ice halo + faint moon-dogs (no harsh moire)
+    const mr = compact ? 10 : 11;
+    const mx = Math.round(VW * (compact ? 0.8 : 0.88));
+    const my = Math.round(VH * (compact ? 0.11 : 0.13));
+    moonPos = { x: mx, y: my, r: mr };
+
+    const ringR = mr * 2.7;
+    for (let dy = -Math.ceil(ringR + 6); dy <= Math.ceil(ringR + 6); dy++) {
+      for (let dx = -Math.ceil(ringR + 6); dx <= Math.ceil(ringR + 6); dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d <= mr + 1) continue;
+        const x = mx + dx, y = my + dy;
+        if (x < 0 || x >= VW || y < 0 || y >= VH) continue;
+        // quiet soft corona close to moon
+        const corona = Math.max(0, 1 - (d - mr) / (mr * 1.35));
+        const glow = corona * corona * 0.22;
+        // clean delicate single-pixel ice halo ring
+        const rd = Math.abs(d - ringR);
+        const ring = rd < 0.75 ? 0.16 : 0;
+        // subtle twin moon-dogs on left/right flanks of the ring
+        const dogL = Math.max(0, 1 - Math.hypot((dx + ringR) / 1.8, dy / 3.8)) * 0.2;
+        const dogR = Math.max(0, 1 - Math.hypot((dx - ringR) / 1.8, dy / 3.8)) * 0.2;
+        const p = Math.max(glow, ring + dogL + dogR);
+        if (p > 0.03 && bayerAt(x, y) < p) {
+          g.fillStyle = ring > 0.1 || dogL > 0.1 || dogR > 0.1 ? PAL.snowMid : '#6a86b3';
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    // cratered moon disc
+    pxCircle(g, mx, my, mr, PAL.moonShade);
+    pxCircle(g, mx - 1, my - 1, mr - 1, PAL.moonMid);
+    pxCircle(g, mx - 2, my - 2, Math.max(3, mr - 4), PAL.moon);
+    pxCircle(g, mx + 3, my + 2, 2, PAL.moonShade);
+    pxCircle(g, mx - 3, my + 4, 1, PAL.moonShade);
+    pxCircle(g, mx + 1, my - 4, 1, PAL.moonShade);
+    pxRect(g, mx + 4, my + 1, 1, 1, PAL.moonMid);
+
+    // 3. Star of Bethlehem position (above church spire, opposite moon)
+    bethPos = {
+      x: Math.round(VW * (compact ? 0.2 : 0.19)),
+      y: Math.round(VH * (compact ? 0.11 : 0.13)),
+    };
+    const br = compact ? 18 : 22;
+    for (let dy = -br; dy <= br; dy++) {
+      for (let dx = -br; dx <= br; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d > br) continue;
+        const x = bethPos.x + dx, y = bethPos.y + dy;
+        if (x < 0 || x >= VW || y < 0 || y >= VH) continue;
+        const p = Math.pow(1 - d / br, 2.2) * 0.3;
+        if (bayerAt(x, y) < p) {
+          g.fillStyle = d < br * 0.42 ? PAL.gold : '#5f5b62';
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+
+    // 4. Sparse twinkling pixel stars (upper sky)
+    const starCount = compact ? 42 : 76;
+    for (let i = 0; i < starCount; i++) {
+      const x = RI(4, VW - 5);
+      const y = Math.floor(Math.pow(rnd(), 1.35) * (VH * 0.58)) + 3;
+      if (Math.hypot(x - mx, y - my) < mr * 1.9) continue;
+      if (Math.hypot(x - bethPos.x, y - bethPos.y) < 10) continue;
+      stars.push({
+        x, y,
+        big: rnd() < 0.2,
+        warm: rnd() < 0.34,
+        phase: R(0, 6.28),
+        speed: R(0.8, 2.2),
+      });
+    }
+
+    // Helper: crisp faceted mountain ridge with moonlit right-facing snow slopes
+    const ridge = (baseY, amp, step, shadowCol, litCol, snowCol, drawSnow) => {
+      const pts = [];
+      let xCur = -step;
+      while (xCur <= VW + step) {
+        pts.push([xCur, Math.round(baseY - amp * (0.28 + 0.72 * rnd()))]);
+        xCur += Math.round(step * R(0.65, 1.25));
+      }
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+        const dxSpan = Math.max(1, x1 - x0);
+        const goingDown = y1 > y0;     // right-facing slope catches moonlight
+        for (let x = Math.max(0, x0); x <= Math.min(VW - 1, x1); x++) {
+          const t = (x - x0) / dxSpan;
+          const top = Math.round(y0 + (y1 - y0) * t);
+          for (let y = top; y < VH; y++) {
+            const d = y - top;
+            if (drawSnow && goingDown && d < 3 && y < baseY - amp * 0.35) {
+              g.fillStyle = d === 0 ? snowCol : litCol;
+            } else if (drawSnow && goingDown && y < baseY - amp * 0.42 && d < Math.max(2, (1 - t) * 14) && bayerAt(x, y) < 0.85) {
+              g.fillStyle = d < 5 ? snowCol : litCol;
+            } else if (goingDown && d < Math.max(4, (1 - t) * 18) && bayerAt(x, y) < 0.25) {
+              g.fillStyle = litCol;
+            } else {
+              g.fillStyle = shadowCol;
+            }
+            g.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    };
+
+    // Helper: pixel pine tree with snow ledges
+    const drawPine = (x, baseY, h, col) => {
+      const tiers = Math.max(2, Math.round(h / 5));
+      for (let t = 0; t < tiers; t++) {
+        const ty = baseY - Math.round((t / tiers) * h * 0.78) - 2;
+        const tw = Math.round((tiers - t) * 1.6 + 1);
+        const th = Math.round(h / tiers) + 2;
+        pxTri(g, x, ty - th, x - tw, ty, x + tw, ty, col);
+        pxLine(g, x, ty - th, x + tw, ty, PAL.snowShade);
+        if (t === tiers - 1) pxRect(g, x, ty - th, 1, 1, PAL.snowMid);
+      }
+    };
+
+    // Helper: pixel window with optional arch, warm glow halo, and flicker registry
+    const drawWin = (x, y, ww, hh, p, arch, allowFlick) => {
+      x |= 0; y |= 0; ww = Math.max(1, ww | 0); hh = Math.max(1, hh | 0);
+      const on = rnd() < p;
+      if (!on) {
+        pxRect(g, x, y, ww, hh, PAL.dark);
+        if (arch && ww >= 3) {
+          g.fillStyle = PAL.castle;
+          g.fillRect(x, y, 1, 1);
+          g.fillRect(x + ww - 1, y, 1, 1);
+        }
+        return false;
+      }
+      // soft Bayer-dithered amber glow around lit window
+      const rad = Math.max(3, Math.round(hh * 1.15));
+      const cx = x + ww / 2, cy = y + hh / 2;
+      for (let dy = -rad; dy <= rad; dy++) {
+        for (let dx = -rad; dx <= rad; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d > rad) continue;
+          const px = (cx + dx) | 0, py = (cy + dy) | 0;
+          const pr = (1 - d / rad) * 0.35;
+          if (bayerAt(px, py) < pr) {
+            g.fillStyle = d < rad * 0.5 ? PAL.lit[2] : '#5c3c29';
+            g.fillRect(px, py, 1, 1);
+          }
+        }
+      }
+      const shade = PAL.lit[rnd() < 0.35 ? 0 : 1];
+      pxRect(g, x, y, ww, hh, shade);
+      if (hh >= 4 && ww >= 3) pxRect(g, x, y + hh - 1, ww, 1, PAL.lit[2]);
+      if (arch && ww >= 3) {
+        pxRect(g, x, y, 1, 1, PAL.castle);
+        pxRect(g, x + ww - 1, y, 1, 1, PAL.castle);
+      }
+      if (allowFlick && rnd() < 0.32) {
+        flickWins.push({ x, y, w: ww, h: hh, arch: arch && ww >= 3, phase: R(0, 6.28), speed: R(0.9, 2.1), base: shade });
+      }
+      return true;
+    };
+
+    // Helper: horizontal crenelations with snow caps
+    const drawCrenels = (x0, x1, y, fill) => {
+      for (let x = x0; x < x1 - 1; x += 4) {
+        pxRect(g, x, y - 2, 2, 2, fill);
+        pxRect(g, x, y - 3, 2, 1, PAL.snowMid);
+      }
+    };
+
+    // Helper: round castle tower with snow-lit cone roof & flapping pennant
+    const drawTower = (cx, tw, topY, baseY, roofH, winP) => {
+      const lx = Math.round(cx - tw / 2);
+      pxRect(g, lx, topY, tw, baseY - topY, PAL.castle);
+      // moonlit right edge
+      pxRect(g, lx + tw - 1, topY, 1, baseY - topY, PAL.castleEdge);
+      pxRect(g, lx + tw - 2, topY, 1, baseY - topY, PAL.castleLit);
+      // roof overhang & cone
+      const rx0 = lx - 1, rx1 = lx + tw;
+      pxTri(g, cx, topY - roofH, rx0, topY, rx1, topY, PAL.castle);
+      pxTri(g, cx, topY - roofH, cx + 1, topY, rx1, topY, PAL.snowShade);
+      pxLine(g, cx, topY - roofH, rx1, topY, PAL.snow);
+      // finial + animated red pennant
+      pxLine(g, cx, topY - roofH - 4, cx, topY - roofH - 1, PAL.castleEdge);
+      flags.push({ x: cx + 1, y: topY - roofH - 4, phase: R(0, 6.28) });
+      // narrow arched arrow-slits / windows
+      for (let wy = topY + 5; wy < baseY - 8; wy += 9) {
+        drawWin(cx - 1, wy, 2, 4, winP, false, true);
+      }
+    };
+
+    // 5. Distant snow-capped mountain range + organic misty haze
+    const m1Base = groundY - (compact ? 42 : 48);
+    ridge(m1Base, compact ? 38 : 48, compact ? 34 : 52, PAL.far, '#2f4975', PAL.farSnow, true);
+    // subtle smooth winter mist above the nearer hill line (fades cleanly top and bottom)
+    for (let y = m1Base - 18; y < groundY; y++) {
+      const tn = (y - (m1Base - 18)) / (groundY - (m1Base - 18));
+      const p = Math.pow(Math.sin(tn * Math.PI), 2) * 0.14;
+      for (let x = 0; x < VW; x++) {
+        if (bayerAt(x, y) < p) {
+          g.fillStyle = '#4c6794';
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    ridge(groundY - (compact ? 26 : 30), compact ? 18 : 22, compact ? 42 : 68, PAL.near, '#243659', PAL.nearSnow, false);
+
+    // 6. Gothic castle on its snowy crag (right side)
+    const castleX = Math.round(VW * (compact ? 0.72 : 0.74));
+    const castleY = groundY - (compact ? 40 : 48);
+    // crag mound
+    const cragW = compact ? 52 : 76;
+    for (let y = castleY; y < groundY + 4; y++) {
+      const t = (y - castleY) / Math.max(1, groundY - castleY);
+      const half = Math.round(cragW * (0.48 + 0.58 * Math.pow(t, 0.75)));
+      pxRect(g, castleX - half, y, half * 2, 1, PAL.near);
+      // moonlit snow rim along right crag shoulder
+      pxRect(g, castleX + half - 2, y, 2, 1, PAL.snowShade);
+      if (y === castleY) pxRect(g, castleX - half, y, half * 2, 1, PAL.snowMid);
+    }
+    // curtain wall
+    const wallW = compact ? 56 : 74;
+    pxRect(g, castleX - wallW / 2, castleY - 14, wallW, 14, PAL.castle);
+    pxRect(g, castleX + wallW / 2 - 1, castleY - 14, 1, 14, PAL.castleEdge);
+    drawCrenels(castleX - wallW / 2, castleX + wallW / 2, castleY - 14, PAL.castle);
+
+    // great hall
+    const hallX = castleX - (compact ? 18 : 24), hallW = compact ? 24 : 30, hallH = compact ? 22 : 26;
+    pxRect(g, hallX, castleY - hallH, hallW, hallH, PAL.castle);
+    pxTri(g, hallX + hallW / 2, castleY - hallH - 16, hallX - 2, castleY - hallH, hallX + hallW + 2, castleY - hallH, PAL.castle);
+    pxTri(g, hallX + hallW / 2, castleY - hallH - 16, hallX + hallW / 2 + 1, castleY - hallH, hallX + hallW + 2, castleY - hallH, PAL.snowShade);
+    pxLine(g, hallX + hallW / 2, castleY - hallH - 16, hallX + hallW + 2, castleY - hallH, PAL.snow);
+    for (let i = 0; i < 3; i++) {
+      drawWin(hallX + 4 + i * (compact ? 6 : 8), castleY - hallH + 6, 3, 8, 0.9, true, true);
+    }
+
+    // square keep with tall spire + turrets
+    const keepX = castleX + 6, keepW = compact ? 13 : 16, keepH = compact ? 46 : 54;
+    pxRect(g, keepX, castleY - keepH, keepW, keepH, PAL.castle);
+    pxRect(g, keepX + keepW - 2, castleY - keepH, 1, keepH, PAL.castleLit);
+    pxRect(g, keepX + keepW - 1, castleY - keepH, 1, keepH, PAL.castleEdge);
+    drawCrenels(keepX, keepX + keepW, castleY - keepH, PAL.castle);
+    pxTri(g, keepX + keepW / 2, castleY - keepH - 26, keepX - 1, castleY - keepH - 2, keepX + keepW + 1, castleY - keepH - 2, PAL.castle);
+    pxTri(g, keepX + keepW / 2, castleY - keepH - 26, keepX + keepW / 2 + 1, castleY - keepH - 2, keepX + keepW + 1, castleY - keepH - 2, PAL.snowShade);
+    pxLine(g, keepX + keepW / 2, castleY - keepH - 26, keepX + keepW + 1, castleY - keepH - 2, PAL.snow);
+    // cross finial on keep spire
+    pxLine(g, keepX + keepW / 2, castleY - keepH - 31, keepX + keepW / 2, castleY - keepH - 27, PAL.snowMid);
+    pxRect(g, keepX + keepW / 2 - 2, castleY - keepH - 29, 5, 1, PAL.snowMid);
+    for (let wy = castleY - keepH + 6; wy < castleY - 10; wy += 10) {
+      drawWin(keepX + Math.floor(keepW / 2) - 1, wy, 3, 5, 0.72, true, true);
+    }
+    // corner turrets + outer round towers
+    drawTower(keepX, 4, castleY - keepH - 4, castleY - keepH + 8, 9, 0);
+    drawTower(keepX + keepW, 4, castleY - keepH - 4, castleY - keepH + 8, 9, 0);
+    drawTower(castleX - wallW / 2, compact ? 8 : 10, castleY - 28, castleY, 16, 0.65);
+    drawTower(castleX + wallW / 2, compact ? 8 : 10, castleY - 26, castleY, 15, 0.65);
+    drawTower(castleX - Math.round(wallW * 0.28), 6, castleY - 34, castleY, 12, 0.5);
+    drawTower(castleX + Math.round(wallW * 0.34), 6, castleY - 38, castleY, 14, 0.5);
+
+    // snowy pines flanking the crag slopes
+    for (let i = 0; i < (compact ? 6 : 10); i++) {
+      const side = i % 2 ? 1 : -1;
+      const px = castleX + side * (Math.round(wallW * 0.58) + RI(4, compact ? 22 : 48));
+      const py = groundY - RI(14, 28);
+      drawPine(px, py, RI(9, 15), PAL.near);
+    }
+
+    // 7. Helper to draw a row of snowy European old-town houses
+    const drawHouses = (baseY, scale, wall, edgeCol, snowMain, snowAlt, winP, skip) => {
+      for (let x = -4; x < VW + 4;) {
+        const w = Math.round(R(15, 28) * scale);
+        const h = Math.round(R(19, 44) * scale);
+        const roof = Math.round(w * R(0.55, 0.85));
+        const top = baseY - h;
+        const kind = rnd();
+        const q = rnd() < 0.45 ? Math.min(0.9, winP * 2.1) : winP * 0.28;
+        if (skip && x + w > skip[0] && x < skip[1]) { x = skip[1] + RI(1, 3); continue; }
+
+        pxRect(g, x, top, w, h, wall);
+        // subtle moonlit right wall edge
+        pxRect(g, x + w - 1, top, 1, h, edgeCol);
+
+        if (kind < 0.26) {
+          // stepped Flemish/German gable
+          const steps = 3;
+          const sw = Math.max(2, Math.floor(w / (steps * 2 + 1)));
+          const sh = Math.max(2, Math.floor(roof / (steps + 1)));
+          for (let i = 0; i <= steps; i++) {
+            const gx = x + i * sw;
+            const gw = w - i * sw * 2;
+            const gy = top - (i + 1) * sh;
+            if (gw <= 0) break;
+            pxRect(g, gx, gy, gw, sh + 1, wall);
+            pxRect(g, gx, gy - 1, gw, 1, snowMain);
+          }
+        } else if (kind < 0.56) {
+          // broad snow-blanketed eaves roof with lit dormer
+          const ry = top - Math.max(5, Math.round(roof * 0.48));
+          const inset = Math.max(2, Math.round(w * 0.16));
+          for (let y = ry; y < top; y++) {
+            const t = (y - ry) / Math.max(1, top - ry);
+            const lx = Math.round(x + inset * (1 - t)) - 1;
+            const rx = Math.round(x + w - inset * (1 - t)) + 1;
+            pxRect(g, lx, y, rx - lx, 1, y - ry < 2 ? snowMain : snowAlt);
+          }
+          // dormer
+          const dx = x + Math.round(w * R(0.32, 0.5));
+          const dw = 5, dh = 5, dy = top - Math.max(6, Math.round(roof * 0.4));
+          pxRect(g, dx, dy, dw, dh, wall);
+          pxLine(g, dx - 1, dy, dx + 2, dy - 3, snowMain);
+          pxLine(g, dx + 2, dy - 3, dx + dw, dy, snowMain);
+          drawWin(dx + 1, dy + 1, 2, 3, q, false, true);
+        } else {
+          // steep pointed gable + occasional smoking chimney
+          if (rnd() < 0.44) {
+            const cx = x + Math.round(w * R(0.62, 0.78));
+            const cy = top - Math.round(roof * 0.78);
+            pxRect(g, cx, cy, 3, Math.round(roof * 0.58), wall);
+            pxRect(g, cx, cy - 1, 3, 1, snowMain);
+            if (rnd() < 0.7) chimneys.push({ x: cx + 1, y: cy - 2, phase: R(0, 8), speed: R(4.5, 6.8) });
+          }
+          pxTri(g, x + Math.floor(w / 2), top - roof, x - 1, top, x + w, top, wall);
+          pxLine(g, x - 1, top, x + Math.floor(w / 2), top - roof, snowAlt);
+          pxLine(g, x + Math.floor(w / 2), top - roof, x + w, top, snowMain);
+        }
+
+        // gable attic window
+        if (kind < 0.26 || kind >= 0.56) {
+          drawWin(x + Math.floor(w / 2) - 1, top - Math.round(roof * 0.42), 2, 2, q * 0.8, false, false);
+        }
+
+        // grid of floor windows
+        const cols = Math.max(1, Math.floor((w - 4) / Math.max(5, Math.round(6 * scale))));
+        const gap = Math.floor((w - 2) / cols);
+        let anyGroundLit = false;
+        for (let wy = top + Math.round(4 * scale); wy < baseY - Math.round(6 * scale); wy += Math.max(6, Math.round(8 * scale))) {
+          for (let c = 0; c < cols; c++) {
+            const wx = x + 2 + c * gap + Math.floor((gap - 3) / 2);
+            const lit = drawWin(wx, wy, Math.max(2, Math.round(2.5 * scale)), Math.max(3, Math.round(3.8 * scale)), q, false, true);
+            if (lit && wy > baseY - 16) anyGroundLit = true;
+          }
+        }
+        // varied window sill snow (avoid one flat line across every house)
+        if (rnd() < 0.55) {
+          const sy = baseY - Math.round(R(6, 11) * scale);
+          pxRect(g, x + 1, sy, Math.max(2, w - 2), 1, snowAlt);
+        }
+        // front-row warm amber hearthlight spilling onto the foreground snow drift
+        if (scale >= 0.95 && anyGroundLit) {
+          const sx = x + Math.floor(w / 2);
+          for (let dy = 0; dy <= 5; dy++) {
+            for (let dx = -Math.floor(w * 0.55); dx <= Math.floor(w * 0.55); dx++) {
+              const pr = (1 - Math.abs(dx) / (w * 0.55)) * (1 - dy / 6) * 0.38;
+              if (bayerAt(sx + dx, baseY + dy) < pr) {
+                g.fillStyle = PAL.lit[2];
+                g.fillRect(sx + dx, baseY + dy, 1, 1);
+              }
+            }
+          }
+        }
+        x += w + RI(-1, 2);
+      }
+    };
+
+    // 8. Gothic church on left side with clock tower + gold cross
+    const backY = groundY - 10;
+    const churchX = Math.round(VW * (compact ? 0.12 : 0.19));
+    // nave
+    const naveW = compact ? 30 : 40;
+    pxRect(g, churchX, backY - 26, naveW, 26, PAL.back);
+    pxTri(g, churchX + Math.floor(naveW / 2), backY - 40, churchX - 2, backY - 26, churchX + naveW + 1, backY - 26, PAL.back);
+    pxLine(g, churchX - 2, backY - 26, churchX + Math.floor(naveW / 2), backY - 40, PAL.snowMid);
+    pxLine(g, churchX + Math.floor(naveW / 2), backY - 40, churchX + naveW + 1, backY - 26, PAL.snow);
+    for (let i = 0; i < 4; i++) {
+      drawWin(churchX + 4 + i * Math.floor((naveW - 6) / 4), backY - 22, 3, 10, 0.95, true, true);
+    }
+    // bell tower + tall spire + gold cross
+    const bx = churchX - 11, bw = 12;
+    pxRect(g, bx, backY - 54, bw, 54, PAL.back);
+    pxRect(g, bx + bw - 1, backY - 54, 1, 54, PAL.backEdge);
+    pxTri(g, bx + 6, backY - 92, bx - 1, backY - 54, bx + bw, backY - 54, PAL.back);
+    pxTri(g, bx + 6, backY - 92, bx + 7, backY - 54, bx + bw, backY - 54, PAL.snowShade);
+    pxLine(g, bx + 6, backY - 92, bx + bw, backY - 54, PAL.snow);
+    // gold cross
+    pxLine(g, bx + 6, backY - 98, bx + 6, backY - 93, PAL.gold);
+    pxRect(g, bx + 4, backY - 96, 5, 1, PAL.goldHi);
+    // lit clock face
+    pxCircle(g, bx + 6, backY - 45, 3, PAL.lit[1]);
+    pxRect(g, bx + 6, backY - 47, 1, 2, PAL.back);
+    pxRect(g, bx + 6, backY - 45, 2, 1, PAL.back);
+    // tall lancets on bell tower
+    drawWin(bx + 4, backY - 36, 3, 8, 0.95, true, true);
+    drawWin(bx + 4, backY - 24, 3, 8, 0.95, true, true);
+
+    // 9. Back & front rows of snowy town houses with soft organic mist between
+    drawHouses(backY, compact ? 0.72 : 0.78, PAL.back, PAL.backEdge, PAL.snowMid, PAL.snowShade, 0.3, [bx - 2, churchX + naveW + 2]);
+    // gentle mist veil separating back row from foreground row
+    for (let y = backY - 12; y < groundY; y++) {
+      const tn = (y - (backY - 12)) / Math.max(1, groundY - (backY - 12));
+      const p = Math.pow(Math.sin(tn * Math.PI), 2) * 0.14;
+      for (let x = 0; x < VW; x++) {
+        if (bayerAt(x, y) < p) {
+          g.fillStyle = '#506b99';
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+
+    // 10. Foreground snowbank drift (drawn before front houses so warm spills layer over it!)
+    for (let x = 0; x < VW; x++) {
+      const wave = Math.round(Math.sin(x * 0.055) * 1.4 + Math.cos(x * 0.13) * 0.8);
+      const gy = groundY + wave;
+      for (let y = gy; y < VH; y++) {
+        const d = y - gy;
+        if (d === 0) g.fillStyle = PAL.snow;
+        else if (d < 3) g.fillStyle = PAL.snowMid;
+        else if (d < 6) g.fillStyle = bayerAt(x, y) < 0.5 ? PAL.snowShade : PAL.snowMid;
+        else g.fillStyle = bayerAt(x, y) < (d - 6) / 6 ? PAL.snowDeep : PAL.snowShade;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // Front-row houses sitting on the snow drift
+    drawHouses(groundY, compact ? 0.92 : 1.0, PAL.front, PAL.frontEdge, PAL.snow, PAL.snowMid, 0.34, null);
+
+    // Tiny wrought-iron European street lanterns casting amber snow pools
+    const lampCount = compact ? 3 : 6;
+    for (let i = 0; i < lampCount; i++) {
+      const lx = Math.round((VW / (lampCount + 0.5)) * (i + 0.65) + R(-8, 8));
+      const ly = groundY + 1;
+      // warm glow pool on snow
+      for (let dy = -3; dy <= 5; dy++) {
+        for (let dx = -9; dx <= 9; dx++) {
+          const d = Math.hypot(dx / 1.5, dy);
+          if (d > 6) continue;
+          if (bayerAt(lx + dx, ly + dy) < (1 - d / 6) * 0.42) {
+            g.fillStyle = d < 3 ? PAL.lit[1] : PAL.lit[2];
+            g.fillRect(lx + dx, ly + dy, 1, 1);
+          }
+        }
+      }
+      pxRect(g, lx, ly - 10, 1, 11, PAL.lamp);
+      pxRect(g, lx - 1, ly - 11, 3, 1, PAL.lamp);
+      pxRect(g, lx - 1, ly - 10, 1, 1, PAL.lamp);
+      pxRect(g, lx + 1, ly - 10, 1, 1, PAL.lamp);
+      pxRect(g, lx, ly - 10, 1, 2, PAL.lit[0]);
+      lanterns.push({ x: lx, y: ly - 10, phase: R(0, 6.28) });
+    }
+
+    // Seed crisp pixel snow flakes (two depths: distant cool 1px, nearer white 1-2px)
+    const flakeCount = Math.min(130, Math.max(36, Math.round((VW * VH) / 1050)));
+    flakes = Array.from({ length: flakeCount }, () => {
+      const near = rnd() < 0.28;
       return {
-        x: Math.random() * W, y: Math.random() * H,
-        r: 0.65 + z * 1.65,
-        v: 12 + z * 28,
-        sway: Math.random() * 6.28,
-        drift: 5 + z * 9,
-        a: 0.2 + z * 0.52,
-        tint: z < 0.35 ? '#cfe0ff' : '#ffffff',
+        x: R(0, VW),
+        y: R(0, VH),
+        vy: near ? R(10, 18) : R(5, 10),
+        sway: R(0, 6.28),
+        amp: near ? R(2.5, 4.5) : R(1.2, 2.8),
+        sz: near && rnd() < 0.5 ? 2 : 1,
+        col: near ? PAL.snow : PAL.snowMid,
       };
     });
   };
 
-  const frame = (t) => {
-    const dt = Math.min(0.05, (t - last) / 1000 || 0);
-    last = t;
-    const g = canvas.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
-    for (const f of flakes) {
-      f.y += f.v * dt;
-      f.sway += dt * 0.75;
-      f.x += Math.sin(f.sway) * f.drift * dt;
-      if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
-      if (f.x > W + 4) f.x = -4; else if (f.x < -4) f.x = W + 4;
-      g.globalAlpha = f.a;
-      g.fillStyle = f.tint;
-      g.beginPath();
-      g.arc(f.x, f.y, f.r, 0, 6.2832);
-      g.fill();
-    }
-    raf = requestAnimationFrame(frame);
-  };
+  // Draw one frame: blit static pixel scene, then overlay animated aurora, stars, Star of
+  // Bethlehem, chimney smoke, candle flicker, castle pennants, shooting star, and pixel snow.
+  const drawFrame = (dt, animate) => {
+    const g = ctx;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(bgCanvas, 0, 0);
 
-  const startSnow = () => {
-    if (canvas || motion.matches) return;
-    canvas = document.createElement('canvas');
-    canvas.className = 'xmas-snow';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.append(canvas);   // after the star field canvas, which paints over anything before it
-    fit();
-    addEventListener('resize', fit);
-    last = performance.now();
-    raf = requestAnimationFrame(frame);
-  };
+    if (animate) clock += dt;
+    const t = clock;
 
-  const stopSnow = () => {
-    if (!canvas) return;
-    cancelAnimationFrame(raf);
-    removeEventListener('resize', fit);
-    canvas.remove();
-    canvas = null;
-  };
-
-  // pause while the tab is hidden
-  document.addEventListener('visibilitychange', () => {
-    if (!canvas) return;
-    if (document.hidden) cancelAnimationFrame(raf);
-    else { last = performance.now(); raf = requestAnimationFrame(frame); }
-  });
-  motion.addEventListener('change', () => (motion.matches ? stopSnow() : startSnow()));
-
-  // the town: a cold night over a snowy old town, with a castle on its crag beyond. Snow-capped
-  // mountains, gabled and stepped-gable houses with lit windows, a gothic church spire, and a
-  // moon. It is one SVG along the bottom of the viewport, generated from a fixed seed so it looks
-  // the same on every visit, and rebuilt to the screen's width on resize. It sits above the star
-  // field and below the snow and the page content.
-  const C = {
-    far: '#17203a', near: '#101729', back: '#121a2e', front: '#090e1b', castle: '#0e1527',
-    edge: '#34476f', snow: '#dce6f6', lit: '#ffc56a', dark: '#1a2440', ground: '#4d5d7d',
-  };
-
-  const townSVG = (VW) => {
-    const H = 600;
-    let seed = 11;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const R = (a, b) => a + (b - a) * rnd();
-    const f = (n) => n.toFixed(1);
-    let s = '';
-
-    // a ridge of peaks, with snow clipped above a ragged snowline
-    const ridge = (id, base, amp, step, fill, snowOp) => {
-      const pts = [];
-      for (let x = -step; x <= VW + step; x += step * R(.6, 1.3)) pts.push([x, base - amp * (.25 + .75 * rnd())]);
-      const d = `M${-step},${H}` + pts.map(([x, y]) => `L${f(x)},${f(y)}`).join('') + `L${VW + step},${H}Z`;
-      const line = base - amp * .62;
-      let clip = `M${-step},0`;
-      for (let x = -step; x <= VW + step; x += 14) clip += `L${x},${f(line + R(-9, 9))}`;
-      clip += `L${VW + step},0Z`;
-      return `<clipPath id="${id}"><path d="${clip}"/></clipPath><path d="${d}" fill="${fill}"/><path d="${d}" fill="${C.snow}" fill-opacity="${snowOp}" clip-path="url(#${id})"/>`;
-    };
-
-    // a window, lit or dark; lit ones get a warm halo
-    const win = (x, y, w, h, p, arch) => {
-      const on = rnd() < p;
-      const shape = arch
-        ? `<path d="M${f(x)},${f(y + h)}V${f(y + w / 2)}A${f(w / 2)},${f(w / 2)} 0 0 1 ${f(x + w)},${f(y + w / 2)}V${f(y + h)}Z" fill="${on ? C.lit : C.dark}" ${on ? `fill-opacity="${R(.7, 1).toFixed(2)}"` : ''}/>`
-        : `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${on ? C.lit : C.dark}" ${on ? `fill-opacity="${R(.7, 1).toFixed(2)}"` : ''}/>`;
-      return (on ? `<circle cx="${f(x + w / 2)}" cy="${f(y + h / 2)}" r="${f(h * 1.6)}" fill="url(#xt-glow)"/>` : '') + shape;
-    };
-
-    // a round tower with a conical roof, moonlit on its right side
-    const tower = (x, w, top, base, roof, p) => {
-      let t = `<rect x="${f(x - w / 2)}" y="${f(top)}" width="${f(w)}" height="${f(base - top)}" fill="${C.castle}"/>`;
-      t += `<path d="M${f(x + w / 2)},${f(top)}V${f(base)}" stroke="${C.edge}" stroke-width="1.2"/>`;
-      t += `<path d="M${f(x - w / 2 - 3)},${f(top)}L${f(x)},${f(top - roof)}L${f(x + w / 2 + 3)},${f(top)}Z" fill="${C.castle}"/>`;
-      t += `<path d="M${f(x)},${f(top - roof)}L${f(x + w / 2 + 3)},${f(top)}L${f(x + w * .1)},${f(top)}Z" fill="${C.snow}" fill-opacity=".55"/>`;
-      t += `<path d="M${f(x)},${f(top - roof)}v-9" stroke="${C.edge}" stroke-width="1"/><path d="M${f(x)},${f(top - roof - 9)}l7,2-7,2z" fill="#8e2335"/>`;
-      for (let y = top + 12; y < base - 18; y += 26) t += win(x - 2.5, y, 5, 9, p, true);
-      return t;
-    };
-
-    const crenels = (x0, x1, y, fill) => {
-      let c = '';
-      for (let x = x0; x < x1 - 6; x += 12) c += `<rect x="${f(x)}" y="${f(y - 7)}" width="7" height="7" fill="${fill}"/><rect x="${f(x)}" y="${f(y - 8)}" width="7" height="1.6" fill="${C.snow}" fill-opacity=".6"/>`;
-      return c;
-    };
-
-    // the castle on its crag
-    const castle = (cx, y0) => {
-      let k = `<path d="M${cx - 380},${H}Q${cx - 230},400 ${cx - 140},${y0}L${cx + 140},${y0 - 2}Q${cx + 230},392 ${cx + 400},${H}Z" fill="${C.near}"/>`;
-      k += `<path d="M${cx - 300},440Q${cx - 210},392 ${cx - 140},${y0}L${cx + 140},${y0 - 2}Q${cx + 210},380 ${cx + 290},430" fill="none" stroke="${C.snow}" stroke-opacity=".35" stroke-width="3"/>`;
-      // curtain wall
-      k += `<rect x="${cx - 135}" y="${y0 - 46}" width="262" height="46" fill="${C.castle}"/>` + crenels(cx - 135, cx + 127, y0 - 46, C.castle);
-      // great hall with a steep roof and tall gothic windows
-      k += `<rect x="${cx - 78}" y="${y0 - 84}" width="96" height="84" fill="${C.castle}"/>`;
-      k += `<path d="M${cx - 82},${y0 - 84}L${cx - 30},${y0 - 140}L${cx + 22},${y0 - 84}Z" fill="${C.castle}"/><path d="M${cx - 30},${y0 - 140}L${cx + 22},${y0 - 84}L${cx - 8},${y0 - 84}Z" fill="${C.snow}" fill-opacity=".5"/>`;
-      for (let i = 0; i < 4; i++) k += win(cx - 68 + i * 22, y0 - 74, 8, 22, .75, true);
-      // the keep: square, crenellated, with a tall spire and corner turrets
-      k += `<rect x="${cx + 18}" y="${y0 - 178}" width="46" height="178" fill="${C.castle}"/><path d="M${cx + 64},${y0 - 178}V${y0}" stroke="${C.edge}" stroke-width="1.2"/>`;
-      k += crenels(cx + 18, cx + 66, y0 - 178, C.castle);
-      k += `<path d="M${cx + 22},${y0 - 186}L${cx + 41},${y0 - 280}L${cx + 60},${y0 - 186}Z" fill="${C.castle}"/><path d="M${cx + 41},${y0 - 280}L${cx + 60},${y0 - 186}L${cx + 44},${y0 - 186}Z" fill="${C.snow}" fill-opacity=".55"/>`;
-      k += `<path d="M${cx + 41},${y0 - 280}v-12M${cx + 36},${y0 - 286}h10" stroke="${C.edge}" stroke-width="1.4"/>`;
-      for (let y = y0 - 160; y < y0 - 20; y += 30) k += win(cx + 37, y, 7, 12, .6, true);
-      k += tower(cx + 16, 12, y0 - 190, y0 - 150, 30, 0) + tower(cx + 66, 12, y0 - 190, y0 - 150, 30, 0);
-      // round towers along the wall
-      k += tower(cx - 135, 28, y0 - 98, y0, 54, .5) + tower(cx + 127, 28, y0 - 92, y0, 50, .5);
-      k += tower(cx - 96, 20, y0 - 128, y0, 46, .5) + tower(cx + 92, 18, y0 - 146, y0, 52, .5);
-      return k;
-    };
-
-    // a gothic church: a long nave and a tall spire with a lit clock face
-    const church = (x, g) => {
-      let c = `<rect x="${x}" y="${g - 96}" width="140" height="96" fill="${C.back}"/>`;
-      c += `<path d="M${x - 4},${g - 96}L${x + 70},${g - 150}L${x + 144},${g - 96}Z" fill="${C.back}"/><path d="M${x - 4},${g - 96}L${x + 70},${g - 150}L${x + 144},${g - 96}" fill="none" stroke="${C.snow}" stroke-opacity=".7" stroke-width="4"/>`;
-      for (let i = 0; i < 4; i++) c += win(x + 18 + i * 30, g - 80, 10, 34, .9, true);
-      const tx = x - 40;
-      c += `<rect x="${tx}" y="${g - 200}" width="44" height="200" fill="${C.back}"/>`;
-      c += `<path d="M${tx - 4},${g - 200}L${tx + 22},${g - 330}L${tx + 48},${g - 200}Z" fill="${C.back}"/><path d="M${tx + 22},${g - 330}L${tx + 48},${g - 200}L${tx + 26},${g - 200}Z" fill="${C.snow}" fill-opacity=".5"/>`;
-      c += `<path d="M${tx + 22},${g - 330}v-18M${tx + 15},${g - 341}h14" stroke="#d9ad4f" stroke-width="2" stroke-opacity=".8"/>`;
-      c += `<circle cx="${tx + 22}" cy="${g - 170}" r="22" fill="url(#xt-glow)"/><circle cx="${tx + 22}" cy="${g - 170}" r="10" fill="${C.lit}" fill-opacity=".85"/><path d="M${tx + 22},${g - 170}v-7M${tx + 22},${g - 170}h5" stroke="${C.back}" stroke-width="1.5"/>`;
-      c += win(tx + 17, g - 135, 10, 26, .9, true) + win(tx + 17, g - 90, 10, 26, .9, true);
-      return c;
-    };
-
-    // a row of gabled town houses facing the street, some with stepped gables, snow on every ledge
-    const houses = (g, k, fill, snowOp, p, skip) => {
-      let h = '';
-      for (let x = -20 * k; x < VW;) {
-        const w = R(48, 96) * k, hh = R(58, 170) * k, roof = w * R(.6, .95), top = g - hh, kind = rnd();
-        // some households are up late, most have gone to bed
-        const q = rnd() < .45 ? Math.min(.9, p * 2.4) : p * .25;
-        if (skip && x + w > skip[0] && x < skip[1]) { x = skip[1] + R(0, 10); continue; }
-        h += `<rect x="${f(x)}" y="${f(top)}" width="${f(w)}" height="${f(hh)}" fill="${fill}"/>`;
-        if (kind < .25) {
-          // stepped gable
-          const n = 4, sw = w / (2 * n + 1), sh = roof / (n + .5);
-          let d = `M${f(x)},${f(top)}`, snow = '';
-          for (let i = 0; i < n; i++) {
-            const y = top - sh * (i + 1);
-            d += `V${f(y)}H${f(x + sw * (i + 1))}`;
-            snow += `<rect x="${f(x + sw * i)}" y="${f(y - 2.5 * k)}" width="${f(sw + 1)}" height="${f(3 * k)}"/>`;
-            snow += `<rect x="${f(x + w - sw * (i + 1))}" y="${f(y - 2.5 * k)}" width="${f(sw + 1)}" height="${f(3 * k)}"/>`;
-          }
-          const yTop = top - sh * (n + .5);
-          d += `V${f(yTop)}H${f(x + w - sw * n)}`;
-          for (let i = n - 1; i >= 0; i--) d += `V${f(top - sh * (i + 1))}H${f(x + w - sw * i)}`;
-          d += `V${f(top)}Z`;
-          snow += `<rect x="${f(x + sw * n)}" y="${f(yTop - 2.5 * k)}" width="${f(sw + 1)}" height="${f(3 * k)}"/>`;
-          h += `<path d="${d}" fill="${fill}"/><g fill="${C.snow}" fill-opacity="${snowOp}">${snow}</g>`;
-        } else if (kind < .55) {
-          // eaves to the street: a broad roof under a thick blanket of snow, with a dormer
-          const ry = top - roof * .5;
-          h += `<path d="M${f(x - 4)},${f(top)}L${f(x + w * .16)},${f(ry)}H${f(x + w * .84)}L${f(x + w + 4)},${f(top)}Z" fill="${C.snow}" fill-opacity="${f(snowOp * .72)}"/>`;
-          h += `<path d="M${f(x + w * .16)},${f(ry)}H${f(x + w * .84)}" stroke="${C.snow}" stroke-opacity="${snowOp}" stroke-width="${f(2 * k)}"/>`;
-          h += `<path d="M${f(x - 4)},${f(top)}H${f(x + w + 4)}" stroke="${fill}" stroke-width="${f(2.5 * k)}"/>`;
-          const dx = x + w * R(.35, .55);
-          h += `<rect x="${f(dx)}" y="${f(top - roof * .38)}" width="${f(12 * k)}" height="${f(roof * .34)}" fill="${fill}"/><path d="M${f(dx - 2 * k)},${f(top - roof * .38)}L${f(dx + 6 * k)},${f(top - roof * .38 - 7 * k)}L${f(dx + 14 * k)},${f(top - roof * .38)}Z" fill="${C.snow}" fill-opacity="${snowOp}"/>`;
-          h += win(dx + 3 * k, top - roof * .32, 6 * k, 8 * k, q, false);
-        } else {
-          // plain steep gable, a chimney now and then
-          if (rnd() < .4) {
-            const cx = x + w * R(.6, .75);
-            h += `<rect x="${f(cx)}" y="${f(top - roof * .75)}" width="${f(7 * k)}" height="${f(roof * .6)}" fill="${fill}"/><rect x="${f(cx - 1)}" y="${f(top - roof * .75 - 3 * k)}" width="${f(9 * k)}" height="${f(3 * k)}" fill="${C.snow}" fill-opacity="${snowOp}"/>`;
-          }
-          h += `<path d="M${f(x - 2)},${f(top)}L${f(x + w / 2)},${f(top - roof)}L${f(x + w + 2)},${f(top)}Z" fill="${fill}"/>`;
-          h += `<path d="M${f(x - 2)},${f(top)}L${f(x + w / 2)},${f(top - roof)}L${f(x + w + 2)},${f(top)}" fill="none" stroke="${C.snow}" stroke-opacity="${snowOp}" stroke-width="${f(3.5 * k)}" stroke-linejoin="round"/>`;
+    // Silky 1px pixel-grid aurora curtain high in the sky (no 2x2 hashtag aliasing)
+    const aurBase = Math.round(VH * (VW < VH ? 0.24 : 0.21));
+    for (let x = 0; x < VW; x++) {
+      const nx = x / VW;
+      const env = Math.pow(Math.sin(nx * Math.PI), 1.4);     // fades softly toward screen edges
+      const wave = Math.sin(x * 0.02 + t * 0.16) * 7 + Math.cos(x * 0.043 - t * 0.1) * 4;
+      const curtainH = Math.round((13 + Math.sin(x * 0.032 + t * 0.2) * 5) * (0.45 + 0.55 * env));
+      const top = Math.round(aurBase + wave);
+      const streak = 0.68 + 0.32 * Math.sin(x * 0.19 + t * 0.45);
+      for (let dy = 0; dy < curtainH; dy++) {
+        const y = top + dy;
+        if (y < 2 || y > VH * 0.48) continue;
+        const vFade = Math.sin((dy / curtainH) * Math.PI);
+        const p = vFade * vFade * env * streak * 0.28;
+        if (p > 0.03 && bayerAt(x, y) < p) {
+          const frac = dy / curtainH;
+          g.fillStyle = frac < 0.35 ? PAL.aurora[2] : (frac < 0.72 ? PAL.aurora[1] : PAL.aurora[0]);
+          g.fillRect(x, y, 1, 1);
         }
-        // a round window in the gable, then floors of windows
-        if (kind < .25 || kind >= .55) h += win(x + w / 2 - 3 * k, top - roof * .45, 6 * k, 6 * k, q * .7, false);
-        const cols = Math.max(1, Math.floor(w / (19 * k))), gap = w / cols;
-        for (let y = top + 12 * k; y < g - 26 * k; y += 24 * k)
-          for (let c = 0; c < cols; c++) h += win(x + gap * c + gap / 2 - 4 * k, y, 8 * k, 12 * k, q, false);
-        // ledge of snow on the sill of the ground floor
-        h += `<rect x="${f(x)}" y="${f(g - 22 * k)}" width="${f(w)}" height="${f(2 * k)}" fill="${C.snow}" fill-opacity="${snowOp * .6}"/>`;
-        x += w + R(-2, 6) * k;
       }
-      return h;
+    }
+
+    // Twinkling pixel stars
+    for (const s of stars) {
+      const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
+      const col = s.warm ? PAL.goldHi : PAL.moon;
+      g.globalAlpha = 0.35 + tw * 0.65;
+      g.fillStyle = col;
+      g.fillRect(s.x, s.y, 1, 1);
+      if (s.big && tw > 0.62) {
+        g.globalAlpha = (tw - 0.6) * 1.4;
+        g.fillRect(s.x - 1, s.y, 1, 1);
+        g.fillRect(s.x + 1, s.y, 1, 1);
+        g.fillRect(s.x, s.y - 1, 1, 1);
+        g.fillRect(s.x, s.y + 1, 1, 1);
+      }
+    }
+    g.globalAlpha = 1;
+
+    // Star of Bethlehem (crisp gold/ivory 8-point pixel sparkle above church spire)
+    const { x: bx, y: by } = bethPos;
+    const bp = Math.round(Math.sin(t * 1.4) * 1.5);
+    const rx = 10 + bp, ryTop = 12 + bp, ryBot = 17 + bp, rd = 5 + Math.round(bp * 0.5);
+    pxRect(g, bx, by - ryTop, 1, ryTop + ryBot + 1, PAL.gold);
+    pxRect(g, bx - rx, by, rx * 2 + 1, 1, PAL.gold);
+    for (let i = 1; i <= rd; i++) {
+      g.fillStyle = i <= 3 ? PAL.goldHi : PAL.gold;
+      g.fillRect(bx - i, by - i, 1, 1);
+      g.fillRect(bx + i, by - i, 1, 1);
+      g.fillRect(bx - i, by + i, 1, 1);
+      g.fillRect(bx + i, by + i, 1, 1);
+    }
+    pxRect(g, bx - 1, by - 1, 3, 3, PAL.goldHi);
+    pxRect(g, bx, by, 1, 1, '#ffffff');
+    pxRect(g, bx, by - 4, 1, 9, PAL.goldHi);
+    pxRect(g, bx - 4, by, 9, 1, PAL.goldHi);
+
+    // Rare faint pixel shooting star
+    if (animate) {
+      shoot.t -= dt;
+      if (!shoot.active && shoot.t <= 0) {
+        shoot.active = true;
+        shoot.life = 0;
+        shoot.x = VW * 0.45 + Math.random() * VW * 0.25;
+        shoot.y = VH * 0.06 + Math.random() * VH * 0.14;
+      }
+      if (shoot.active) {
+        shoot.life += dt;
+        const p = shoot.life / 0.85;
+        if (p >= 1) {
+          shoot.active = false;
+          shoot.t = 16 + Math.random() * 14;
+        } else {
+          const hx = Math.round(shoot.x + p * 75);
+          const hy = Math.round(shoot.y + p * 26);
+          for (let i = 0; i < 14; i++) {
+            const tx = hx - i * 2, ty = hy - Math.round(i * 0.7);
+            g.globalAlpha = (1 - i / 14) * (1 - p * 0.6);
+            g.fillStyle = i < 2 ? '#ffffff' : PAL.moonMid;
+            g.fillRect(tx, ty, 1, 1);
+          }
+          g.globalAlpha = 1;
+        }
+      }
+    }
+
+    // Flapping red castle pennants
+    for (const fl of flags) {
+      const wave = Math.sin(t * 3.4 + fl.phase);
+      const lift = wave > 0.3 ? -1 : 0;
+      g.fillStyle = PAL.flagHi;
+      g.fillRect(fl.x, fl.y, 2, 1);
+      g.fillStyle = PAL.flag;
+      g.fillRect(fl.x + 2, fl.y + lift, 2, 1);
+      g.fillRect(fl.x, fl.y + 1, 1, 1);
+    }
+
+    // Gentle candlelit shimmer on a subset of lit windows
+    for (const w of flickWins) {
+      const f = Math.sin(t * w.speed + w.phase);
+      if (f > 0.45) {
+        g.fillStyle = PAL.lit[0];
+        g.fillRect(w.x, w.y, w.w, w.h);
+      } else if (f < -0.55) {
+        g.fillStyle = PAL.lit[2];
+        g.fillRect(w.x, w.y, w.w, w.h);
+      }
+      if (w.arch) {
+        g.fillStyle = PAL.castle;
+        g.fillRect(w.x, w.y, 1, 1);
+        g.fillRect(w.x + w.w - 1, w.y, 1, 1);
+      }
+    }
+
+    // Tiny street lantern flicker
+    for (const l of lanterns) {
+      g.fillStyle = Math.sin(t * 3.2 + l.phase) > 0.5 ? '#ffffff' : PAL.lit[0];
+      g.fillRect(l.x, l.y, 1, 1);
+    }
+
+    // Rising pixel chimney smoke curls
+    for (const ch of chimneys) {
+      for (let i = 0; i < 4; i++) {
+        const life = ((t * 0.2 + ch.phase + i * 0.25) % 1);
+        const sx = Math.round(ch.x + life * 11 + Math.sin(life * 5 + ch.phase) * 1.4);
+        const sy = Math.round(ch.y - life * 19);
+        const sz = life > 0.45 ? 2 : 1;
+        g.globalAlpha = Math.sin(life * Math.PI) * 0.42;
+        g.fillStyle = PAL.smoke;
+        g.fillRect(sx, sy, sz, sz);
+      }
+    }
+    g.globalAlpha = 1;
+
+    // Crisp falling pixel snow
+    for (const f of flakes) {
+      if (animate) {
+        f.y += f.vy * dt;
+        f.sway += dt * 1.1;
+        f.x += Math.sin(f.sway) * f.amp * dt;
+        if (f.y > VH + 2) { f.y = -2; f.x = Math.random() * VW; }
+        if (f.x > VW + 2) f.x = -2; else if (f.x < -2) f.x = VW + 2;
+      }
+      g.fillStyle = f.col;
+      g.fillRect(f.x | 0, f.y | 0, f.sz, f.sz);
+    }
+  };
+
+  let resizeT = 0;
+  const start = () => {
+    if (canvas) return;
+    canvas = document.createElement('canvas');
+    canvas.className = 'xmas-px';
+    canvas.setAttribute('aria-hidden', 'true');
+    // Set layout styles inline so getBoundingClientRect() is exact before external CSS finishes loading
+    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:-1;display:block;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges';
+    document.body.append(canvas);
+    ctx = canvas.getContext('2d');
+    buildScene();
+    drawFrame(0, false);
+
+    const loop = (now) => {
+      const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
+      lastT = now;
+      drawFrame(dt, true);
+      raf = requestAnimationFrame(loop);
     };
 
-    s += ridge('xt-m1', 420, 190, 150, C.far, .32);
-    s += ridge('xt-m2', 470, 80, 210, C.near, .18);
-    // the castle, drawn large on its crag, with snowy pines on the slopes
-    const cx = Math.max(520, VW * .74), y0 = 420, sc = 1.3;
-    s += `<g transform="translate(${f(cx)},${y0}) scale(${sc}) translate(${f(-cx)},${-y0})">${castle(cx, y0)}</g>`;
-    const pine = (x, y, h) => `<path d="M${f(x)},${f(y - h)}L${f(x + h * .32)},${f(y - h * .45)}H${f(x + h * .14)}L${f(x + h * .42)},${f(y)}H${f(x - h * .42)}L${f(x - h * .14)},${f(y - h * .45)}H${f(x - h * .32)}Z" fill="${C.near}"/><path d="M${f(x)},${f(y - h)}L${f(x + h * .32)},${f(y - h * .45)}H${f(x + h * .1)}ZM${f(x + h * .14)},${f(y - h * .45)}L${f(x + h * .42)},${f(y)}H${f(x + h * .2)}Z" fill="${C.snow}" fill-opacity=".45"/>`;
-    for (let i = 0; i < 14; i++) {
-      const side = i % 2 ? 1 : -1, t = R(.25, 1), x = cx + side * (190 + t * 260);
-      s += pine(x, 470 + t * 70 + R(-8, 8), R(18, 30));
-    }
-    // cold mist settling over the rooftops
-    s += `<rect x="0" y="${H - 190}" width="${VW}" height="150" fill="url(#xt-mist)"/>`;
-    const chx = Math.max(140, VW * .2);
-    s += church(chx, H - 58);
-    s += houses(H - 58, .78, C.back, .55, .2, [chx - 44, chx + 146]);
-    s += `<rect x="0" y="${H - 120}" width="${VW}" height="90" fill="url(#xt-mist)" opacity=".7"/>`;
-    s += houses(H - 24, 1, C.front, .8, .24);
-    // snow on the ground, drifting
-    let d = `M0,${H}V${H - 24}`;
-    for (let x = 0; x <= VW; x += 60) d += `Q${x + 30},${f(H - 24 - R(2, 9))} ${x + 60},${f(H - 24 + R(-2, 3))}`;
-    s += `<path d="${d}V${H}Z" fill="url(#xt-ground)"/><path d="${d.replace(/V\d+$/, '')}" fill="none" stroke="${C.snow}" stroke-opacity=".4" stroke-width="2"/>`;
+    const syncMotion = () => {
+      if (motion.matches || document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        drawFrame(0, false);
+      } else if (!raf) {
+        lastT = performance.now();
+        raf = requestAnimationFrame(loop);
+      }
+    };
 
-    return `<svg class="xmas-town" viewBox="0 0 ${VW} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs><linearGradient id="xt-mist" x2="0" y2="1"><stop offset="0" stop-color="#8ea6d4" stop-opacity="0"/><stop offset=".6" stop-color="#8ea6d4" stop-opacity=".12"/><stop offset="1" stop-color="#8ea6d4" stop-opacity="0"/></linearGradient><linearGradient id="xt-ground" x2="0" y2="1"><stop offset="0" stop-color="#8797b8"/><stop offset="1" stop-color="#3b4a68"/></linearGradient><radialGradient id="xt-glow"><stop offset="0" stop-color="#ffb84d" stop-opacity=".35"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs>
-      ${s}
-    </svg>`;
+    const rebuild = () => {
+      const prevVW = VW, prevVH = VH;
+      buildScene();
+      if (VW !== prevVW || VH !== prevVH) drawFrame(0, false);
+    };
+    addEventListener('resize', rebuild);
+    addEventListener('load', rebuild);
+    if (window.ResizeObserver) new ResizeObserver(rebuild).observe(canvas);
+    document.addEventListener('visibilitychange', syncMotion);
+    motion.addEventListener('change', syncMotion);
+    syncMotion();
   };
 
-  // the sky: built specifically for the snowy town, replacing the regular deep-field stars and
-  // galaxies. Crisp sparse winter stars with a few 4-point diamond glints, a faint northern
-  // frost veil, slowly drifting cloud wisps, and the Star of Bethlehem shining over the spire.
-  const skyHTML = () => {
-    let seed = 25;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const R = (a, b) => a + (b - a) * rnd();
-    let stars = '';
-    for (let i = 0; i < 68; i++) {
-      const x = R(1, 99).toFixed(2);
-      const y = (Math.pow(rnd(), 1.35) * 62 + 1).toFixed(2);   // denser higher up
-      const big = rnd() < 0.19;
-      const warm = rnd() < 0.32;
-      const cls = `xs-st${big ? ' xs-glint' : ''}${warm ? ' xs-warm' : ''}`;
-      const sz = big ? R(7, 13).toFixed(1) : R(1.2, 2.5).toFixed(1);
-      const op = R(0.35, 0.9).toFixed(2);
-      const dur = R(3.2, 7.5).toFixed(1);
-      const del = (-R(0, 7)).toFixed(1);
-      stars += `<i class="${cls}" style="left:${x}%;top:${y}%;width:${sz}px;height:${sz}px;--op:${op};animation-duration:${dur}s;animation-delay:${del}s"></i>`;
-    }
-    return `
-      <div class="xmas-aurora" aria-hidden="true"></div>
-      <div class="xmas-stars" aria-hidden="true">${stars}</div>
-      <div class="xmas-clouds" aria-hidden="true">
-        <div class="xmas-cloud c1"></div>
-        <div class="xmas-cloud c2"></div>
-        <div class="xmas-cloud c3"></div>
-      </div>
-      <svg class="xmas-beth" viewBox="-80 -80 160 160" aria-hidden="true">
-        <defs>
-          <radialGradient id="xb-halo">
-            <stop offset="0" stop-color="#fff4cc" stop-opacity=".75"/>
-            <stop offset=".22" stop-color="#e8c26d" stop-opacity=".28"/>
-            <stop offset=".55" stop-color="#b8cce8" stop-opacity=".08"/>
-            <stop offset="1" stop-color="#b8cce8" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <circle r="76" fill="url(#xb-halo)"/>
-        <circle r="21" fill="none" stroke="#f0d592" stroke-opacity=".16" stroke-width=".6"/>
-        <path d="M0,-58 L2.6,-6 L50,0 L2.6,6 L0,74 L-2.6,6 L-50,0 L-2.6,-6 Z" fill="#fff5d6" fill-opacity=".9"/>
-        <path d="M0,-30 L4,-4 L30,0 L4,4 L0,30 L-4,4 L-30,0 L-4,-4 Z" fill="#f2cf7e" fill-opacity=".55" transform="rotate(45)"/>
-        <circle r="4.2" fill="#ffffff"/>
-      </svg>`;
-  };
-
-  let nave = null, builtFor = 0;
-  const build = () => {
-    const box = nave.querySelector('.xmas-town-box');
-    const w = innerWidth, h = box.getBoundingClientRect().height || 1;
-    if (Math.abs(w - builtFor) < 40) return;
-    builtFor = w;
-    box.innerHTML = townSVG(Math.max(640, Math.round(600 * w / h)));
-  };
-  const addNave = () => {
-    if (nave) return;
-    nave = document.createElement('div');
-    nave.className = 'xmas-nave';
-    nave.setAttribute('aria-hidden', 'true');
-    nave.innerHTML = `${skyHTML()}<div class="xmas-haze"></div><div class="xmas-moon"></div><div class="xmas-town-box"></div>`;
-    document.body.append(nave);   // before the snow canvas
-    build();
-    let t = 0;
-    addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 150); });
-  };
-
-  const init = () => { addFrog(); addNave(); startSnow(); };
+  const init = () => { addFrog(); start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
