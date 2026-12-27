@@ -22,6 +22,7 @@ NAV = [
 # the links in the top bar, right of the header
 LINKS = [
     ('Blog', '/blog/'),
+    ('Resume', '/assets/resume.pdf'),
     ('Lilypad', 'https://lilypad.frogscooper.dev'),
     ('GitHub', 'https://github.com/frogscooper'),
 ]
