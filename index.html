@@ -121,6 +121,18 @@
 
       <!-- Newest first. Pinned projects; the full list is on /projects/. -->
       <div class="grid" id="grid">
+        <article class="card" id="starsift" data-tags="ml python">
+          <a class="cover" href="https://github.com/frogscooper/starsift" aria-label="Starsift">
+            <div class="art shots"><img class="on" src="/assets/starsift-sector103.webp" alt="Starsift NASA TESS Sector 103 transit recovery plot for TIC 206584800" loading="lazy"></div>
+            <span class="badge leaf">★ hackathon winner</span>
+            <div class="strip"><b>0.006% period accuracy</b><span class="len">python</span></div>
+          </a>
+          <span class="idx">Python · 2026</span>
+          <h3><a href="https://github.com/frogscooper/starsift">Starsift</a></h3>
+          <p>An autonomous NASA TESS star and exoplanet hunting agent built on Archil persistent disks and air-gapped, copy-on-write forked sandboxes. Won the Archil Holiday Hackathon.</p>
+          <p>Forks spin up in 1.6 s vs 17.8 s cold setup, recovering exoplanets down to 0.006% period accuracy and flagging uncataloged variables and eclipsing binaries across live Sector 103 photometry.</p>
+          <div class="links"><a href="https://github.com/frogscooper/starsift">Source ↗</a></div>
+        </article>
         <article class="card" id="lilypad" data-preview="lily" data-tags="web">
           <a class="cover" href="https://lilypad.frogscooper.dev" aria-label="Lilypad">
             <div class="art lily">
@@ -171,23 +183,6 @@
           <h3><a href="https://github.com/frogscooper/once">once</a></h3>
           <p>A Python library with a bundled Rust native core that makes side-effecting tool calls safe for AI agents to retry. A retried "charge the card" returns the saved SQLite or Postgres result instead of running twice. Prebuilt wheels for Linux, macOS, and Windows.</p>
           <div class="links"><a href="https://pypi.org/project/agent-once/">PyPI ↗</a><a href="https://frogscooper.dev/once/">Docs ↗</a><a href="https://github.com/frogscooper/once">Source ↗</a></div>
-        </article>
-
-        <article class="card" id="grch" data-preview="shots" data-tags="rust">
-          <a class="cover" href="https://github.com/frogscooper/grch-procedural-gen" aria-label="GRCH Procedural Generator">
-            <div class="art shots">
-              <img class="on" src="/assets/grch_obj_top_angle.png" alt="" loading="lazy">
-              <img src="/assets/grch_obj_angle_1.png" alt="" loading="lazy">
-              <img src="/assets/grch_obj_cutaway.png" alt="" loading="lazy">
-              <img src="/assets/grch_render_alt_angle.png" alt="" loading="lazy">
-            </div>
-            <span class="scrub"></span>
-            <div class="strip"><b>bsp dungeon</b><span class="hide-sm">obj export</span><span class="len">rust</span></div>
-          </a>
-          <span class="idx">Rust · 2026</span>
-          <h3><a href="https://github.com/frogscooper/grch-procedural-gen">GRCH Procedural Generator</a></h3>
-          <p>A 3D dungeon generator built around binary space partitioning, with a routing algorithm that moves corridors through the partition without cutting rooms.</p>
-          <div class="links"><a href="https://github.com/frogscooper/grch-procedural-gen">Source ↗</a><a href="/research/">Research →</a><button type="button" class="run" hidden>Run it live ▶</button></div>
         </article>
 
         <article class="card" id="slime" data-tags="typescript python">
