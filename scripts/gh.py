@@ -7,7 +7,7 @@
 # The profile picture needs nothing here: the card loads it straight from GitHub by user id.
 import html, json, os, re, sys, urllib.parse, urllib.request
 
-USER, N = 'frogscooper', 4
+USER, N = 'frogscooper', 3
 
 def get(url):
     headers = {'User-Agent': USER + '-site', 'Accept': 'application/vnd.github+json'}
