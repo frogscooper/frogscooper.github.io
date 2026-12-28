@@ -12,7 +12,7 @@
   if (!on) {
     root.classList.add('torii');
     const s = document.createElement('script');
-    s.src = '/assets/torii.js?v=1';
+    s.src = '/assets/torii.js?v=2';
     s.defer = true;
     document.head.append(s);
     return;

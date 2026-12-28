@@ -1784,24 +1784,42 @@
       if (strength < 0.04) continue;
 
       const curR = Math.round(fl.maxR * (0.45 + 0.55 * Math.sqrt(p)));
+      const curR2 = curR * curR;
+      const innerR2 = curR2 * 0.1764;
       const colSoft = rgbaStr(fl.rgb[0], fl.rgb[1], fl.rgb[2], strength * 0.17);
       const colInner = rgbaStr(fl.rgb[0], fl.rgb[1], fl.rgb[2], strength * 0.28);
 
+      // Batch inner & soft glow pixels into just 2 draw calls instead of thousands
+      const innerPts = [];
+      const softPts = [];
       for (let dy = -curR; dy <= curR; dy += 2) {
         const py = Math.floor(fl.y + dy);
         if (py < 0 || py >= waterY) continue;
+        const dy2 = dy * dy;
+        const rowOff = py * W;
         for (let dx = -curR; dx <= curR; dx += 2) {
+          const d2 = dx * dx + dy2;
+          if (d2 >= curR2) continue;
           const px = Math.floor(fl.x + dx);
           if (px < 0 || px >= W) continue;
-          if (skyMask && !skyMask[py * W + px]) continue;
-          const dist = Math.hypot(dx, dy) / curR;
-          if (dist >= 1) continue;
-          const falloff = (1 - dist) * strength;
-          if (falloff * 1.1 > bayer(px >> 1, py >> 1)) {
-            targetCtx.fillStyle = dist < 0.42 ? colInner : colSoft;
-            targetCtx.fillRect(px, py, 2, 2);
+          if (skyMask && !skyMask[rowOff + px]) continue;
+          const dist = Math.sqrt(d2) / curR;
+          if ((1 - dist) * strength * 1.1 > bayer(px >> 1, py >> 1)) {
+            (d2 < innerR2 ? innerPts : softPts).push(px, py);
           }
         }
+      }
+      if (softPts.length) {
+        targetCtx.fillStyle = colSoft;
+        targetCtx.beginPath();
+        for (let k = 0; k < softPts.length; k += 2) targetCtx.rect(softPts[k], softPts[k + 1], 2, 2);
+        targetCtx.fill();
+      }
+      if (innerPts.length) {
+        targetCtx.fillStyle = colInner;
+        targetCtx.beginPath();
+        for (let k = 0; k < innerPts.length; k += 2) targetCtx.rect(innerPts[k], innerPts[k + 1], 2, 2);
+        targetCtx.fill();
       }
 
       // Crisp 4-point pixel detonation star on the first ~140ms of burst
@@ -1822,14 +1840,16 @@
     if (leadStr > 0.08 && rimPixels.length > 0) {
       const col = rgbStr(lead.rgb[0], lead.rgb[1], lead.rgb[2]);
       const maxDist = W * 0.65;
+      const maxDist2 = maxDist * maxDist;
       for (let i = 0; i < rimPixels.length; i++) {
         const rp = rimPixels[i];
         const dx = lead.x - rp.x;
         // Only illuminate edges facing toward the firework burst
         if (dx * rp.side < -12) continue;
-        const dist = Math.hypot(dx, lead.y - rp.y);
-        if (dist > maxDist) continue;
-        const a = (1 - dist / maxDist) * leadStr * rp.w * 0.42;
+        const dy = lead.y - rp.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > maxDist2) continue;
+        const a = (1 - Math.sqrt(d2) / maxDist) * leadStr * rp.w * 0.42;
         if (a > 0.04) {
           drawAlphaPx(targetCtx, rp.x, rp.y, col, a, 1);
         }
@@ -1903,8 +1923,8 @@
   function drawGlassFjordWater(targetCtx) {
     const wH = H - waterY;
 
-    // 1. Live horizontal wave-displaced scanlines of the mirrored landscape (mountains, sky, moon, torii, cliff)
-    for (let dy = 0; dy < wH; dy++) {
+    // 1. Live horizontal wave-displaced 2px strips of the mirrored landscape (halves drawImage calls)
+    for (let dy = 0; dy < wH; dy += 2) {
       const depthNorm = dy / Math.max(1, wH - 1);
       const waveAmp = 0.6 + depthNorm * 2.4;
       const shift = Math.round(
@@ -1912,15 +1932,26 @@
         + Math.sin(simTime * 0.9 - dy * 0.22) * (waveAmp * 0.45)
       );
       const sx = clamp(REFL_PAD + shift, 0, REFL_PAD * 2);
-      targetCtx.drawImage(reflCanvas, sx, dy, W, 1, 0, waterY + dy, W, 1);
+      const stripH = Math.min(2, wH - dy);
+      targetCtx.drawImage(reflCanvas, sx, dy, W, stripH, 0, waterY + dy, W, stripH);
     }
 
-    // 2. Crisp shoreline ice edge & dark water-contact undercut under cliffs
+    // 2. Crisp shoreline ice edge & dark water-contact undercut (batched into 3 draw calls total)
+    targetCtx.fillStyle = "#2e528c";
+    targetCtx.fillRect(0, waterY, W, 1);
+    targetCtx.fillStyle = "#7ea5d9";
+    targetCtx.beginPath();
     for (let x = 0; x < W; x++) {
-      pPx(targetCtx, x, waterY, shoreMask[x] ? "#7ea5d9" : "#2e528c");
-      if (shoreMask[x] && wH > 2) {
-        pPx(targetCtx, x, waterY + 1, "#071024");
+      if (shoreMask[x]) targetCtx.rect(x, waterY, 1, 1);
+    }
+    targetCtx.fill();
+    if (wH > 2) {
+      targetCtx.fillStyle = "#071024";
+      targetCtx.beginPath();
+      for (let x = 0; x < W; x++) {
+        if (shoreMask[x]) targetCtx.rect(x, waterY + 1, 1, 1);
       }
+      targetCtx.fill();
     }
 
     // 3. Shimmering animated moon pillar across the glassy fjord
@@ -2306,11 +2337,15 @@
     ctx.globalAlpha = 1;
   }
 
-  function resize() {
+  function resize(force) {
     const targetH = window.innerHeight < 640 ? 210 : 250;
-    PX = clamp(Math.round(window.innerHeight / targetH), 2, 5);
-    W = Math.max(240, Math.ceil(window.innerWidth / PX));
-    H = Math.max(150, Math.ceil(window.innerHeight / PX));
+    const newPX = clamp(Math.round(window.innerHeight / targetH), 2, 5);
+    const newW = Math.max(240, Math.ceil(window.innerWidth / newPX));
+    const newH = Math.max(150, Math.ceil(window.innerHeight / newPX));
+    if (!force && newPX === PX && newW === W && newH === H) return;
+    PX = newPX;
+    W = newW;
+    H = newH;
     canvas.width = W;
     canvas.height = H;
     ctx.imageSmoothingEnabled = false;
@@ -2323,6 +2358,12 @@
     drawFrame(0);
   }
 
+  let resizeTimer = 0;
+  function scheduleResize() {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { resizeTimer = 0; resize(false); }, 120);
+  }
+
   function handleLaunchPointer(ev) {
     if (ev.target !== document.body && ev.target !== document.documentElement && !ev.target.classList.contains("pondview")) return;
     const rect = canvas.getBoundingClientRect();
@@ -2333,10 +2374,19 @@
   }
 
   document.addEventListener("pointerdown", handleLaunchPointer);
-  window.addEventListener("resize", resize);
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+  window.addEventListener("resize", scheduleResize);
+  if (window.ResizeObserver) new ResizeObserver(scheduleResize).observe(canvas);
 
-  let rafId = 0;
+  // Cap timer wakeups at ~20 fps (avoids 60-144 Hz rAF spin on laptops/phones)
+  let rafId = 0, timerId = 0;
+  function scheduleNext() {
+    if (motion.matches || document.hidden) return;
+    timerId = setTimeout(() => {
+      timerId = 0;
+      rafId = requestAnimationFrame(loop);
+    }, FRAME_INTERVAL);
+  }
+
   function loop(now) {
     rafId = 0;
     if (motion.matches || document.hidden) return;
@@ -2344,20 +2394,21 @@
       lastT = now;
       lastFrameMs = now;
       drawFrame(0);
-    } else if (now - lastFrameMs >= FRAME_INTERVAL) {
+    } else {
       const dt = Math.min(0.1, (now - lastT) / 1000);
       lastT = now;
       lastFrameMs = now;
       drawFrame(dt);
     }
-    rafId = requestAnimationFrame(loop);
+    scheduleNext();
   }
 
   function syncMotion() {
     if (motion.matches || document.hidden) {
+      if (timerId) { clearTimeout(timerId); timerId = 0; }
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       drawFrame(0);
-    } else if (!rafId) {
+    } else if (!rafId && !timerId) {
       lastT = 0;
       rafId = requestAnimationFrame(loop);
     }
@@ -2365,7 +2416,7 @@
 
   document.addEventListener("visibilitychange", syncMotion);
   motion.addEventListener("change", syncMotion);
-  resize();
+  resize(true);
   syncMotion();
 })();
   };
