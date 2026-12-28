@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nocturnal Plum Blossom &amp; Snow — frogscooper</title>
+  <style>
+    :root {
+      --bg-deep: #040714;
+      --card-bg: rgba(11, 18, 43, 0.62);
+      --card-border: rgba(255, 110, 84, 0.34);
+      --text-main: #edf2ff;
+      --text-muted: #b4c2e0;
+      --accent: #ff6e54;
+      --accent-deep: #d93e2e;
+      --gold: #ffd479;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    canvas#scene {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .hud-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      appearance: none;
+      border: 1px solid rgba(255, 168, 150, 0.32);
+      background: rgba(8, 13, 32, 0.66);
+      color: var(--text-main);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+
+    .hud-toggle:hover {
+      border-color: var(--accent);
+      background: rgba(16, 25, 58, 0.8);
+      transform: translateY(-1px);
+    }
+
+    .hud-toggle:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(255, 110, 84, 0.8);
+    }
+
+    .pfp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .pfp-overlay.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .pfp-card {
+      pointer-events: auto;
+      width: min(340px, calc(100vw - 32px));
+      padding: 24px 22px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        0 18px 48px rgba(2, 4, 12, 0.58),
+        inset 0 1px 0 rgba(255, 224, 210, 0.14);
+      text-align: center;
+    }
+
+    .pfp-frame {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 14px;
+      padding: 4px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(255, 110, 84, 0.85), rgba(255, 212, 121, 0.45), rgba(36, 49, 90, 0.9));
+      box-shadow: 0 0 28px rgba(217, 62, 46, 0.3);
+    }
+
+    .pfp-frame img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #141c38;
+    }
+
+    .pfp-name {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+    }
+
+    .pfp-handle {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .palette-row {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(180, 198, 232, 0.14);
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Animated pixel-art nocturnal plum blossom and snow background"></canvas>
+
+  <button id="pfpToggle" class="hud-toggle" type="button" aria-pressed="false" aria-controls="pfpOverlay">
+    <span class="hud-dot" aria-hidden="true"></span>
+    <span id="pfpToggleLabel">Preview PFP</span>
+  </button>
+
+  <div id="pfpOverlay" class="pfp-overlay" aria-hidden="true">
+    <div class="pfp-card" role="dialog" aria-label="frogscooper profile preview">
+      <div class="pfp-frame">
+        <img
+          src="https://avatars.githubusercontent.com/u/187351941?s=160"
+          alt="frogscooper GitHub avatar"
+          width="104"
+          height="104"
+        />
+      </div>
+      <div class="pfp-name">frogscooper</div>
+      <div class="pfp-handle">Nocturnal Plum Blossom &amp; Snow</div>
+      <div class="palette-row" aria-label="Harmonized color palette">
+        <span class="swatch" style="background:#040714" title="#040714"></span>
+        <span class="swatch" style="background:#162145" title="#162145"></span>
+        <span class="swatch" style="background:#2e1d18" title="#2e1d18"></span>
+        <span class="swatch" style="background:#d93e2e" title="#d93e2e"></span>
+        <span class="swatch" style="background:#ff6e54" title="#ff6e54"></span>
+        <span class="swatch" style="background:#ffd479" title="#ffd479"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      ctx.imageSmoothingEnabled = false;
+
+      const bgCanvas = document.createElement("canvas");
+      const bgCtx = bgCanvas.getContext("2d", { alpha: false });
+      bgCtx.imageSmoothingEnabled = false;
+
+      // 4x4 Bayer ordered dithering matrix (normalized 0..15)
+      const BAYER4 = [
+        [0, 8, 2, 10],
+        [12, 4, 14, 6],
+        [3, 11, 1, 9],
+        [15, 7, 13, 5]
+      ];
+
+      const SKY_STOPS = ["#040714", "#0b122b", "#162145", "#24315a"];
+      const FRAME_INTERVAL = 1000 / 20;
+
+      let PX = 3;
+      let W = 0;
+      let H = 0;
+      let lastT = 0;
+      let acc = 0;
+      let elapsed = 0;
+
+      let stars = [];
+      let lanterns = [];
+      let cottages = [];
+      let snowflakes = [];
+      let petals = [];
+      let clusterGlows = [];
+
+      function hash2D(x, y, seed) {
+        let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed || 0, 1442695041);
+        n = (n ^ (n >>> 13)) | 0;
+        n = Math.imul(n, 1274126177);
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+      }
+
+      function createRng(seed) {
+        let s = seed >>> 0;
+        return function rand() {
+          s = (s + 0x6d2b79f5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function bayerThreshold(x, y) {
+        return (BAYER4[y & 3][x & 3] + 0.5) / 16;
+      }
+
+      function px(targetCtx, x, y, color, size) {
+        const s = size || 1;
+        targetCtx.fillStyle = color;
+        targetCtx.fillRect(x | 0, y | 0, s, s);
+      }
+
+      function pxRect(targetCtx, x, y, w, h, color) {
+        targetCtx.fillStyle = color;
+        targetCtx.fillRect(x | 0, y | 0, w | 0, h | 0);
+      }
+
+      function drawSky(targetCtx, width, height) {
+        const bands = SKY_STOPS.length - 1;
+        for (let y = 0; y < height; y++) {
+          const t = (y / Math.max(1, height - 1)) * bands;
+          const idx = Math.min(bands - 1, Math.floor(t));
+          const frac = t - idx;
+          const cA = SKY_STOPS[idx];
+          const cB = SKY_STOPS[idx + 1];
+
+          for (let x = 0; x < width; x++) {
+            const useB = frac > bayerThreshold(x, y);
+            targetCtx.fillStyle = useB ? cB : cA;
+            targetCtx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+
+      function drawMoon(targetCtx, width, height) {
+        const mx = Math.round(width * 0.8);
+        const my = Math.round(height * 0.17);
+        const r = Math.max(11, Math.min(20, Math.round(Math.min(width, height) * 0.068)));
+        const haloR = r * 3.1;
+        const minX = Math.max(0, Math.floor(mx - haloR));
+        const maxX = Math.min(width - 1, Math.ceil(mx + haloR));
+        const minY = Math.max(0, Math.floor(my - haloR));
+        const maxY = Math.min(height - 1, Math.ceil(my + haloR));
+
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - mx;
+            const dy = y - my;
+            const d = Math.sqrt(dx * dx + dy * dy);
+            if (d > haloR) continue;
+            const b = bayerThreshold(x, y);
+
+            if (d <= r) {
+              // Moon surface with soft terminator & pixel craters
+              const light = (-dx * 0.35 - dy * 0.25) / r;
+              const crater =
+                (Math.hypot(dx + r * 0.28, dy - r * 0.12) < r * 0.24) ||
+                (Math.hypot(dx - r * 0.25, dy + r * 0.26) < r * 0.18) ||
+                (Math.hypot(dx - r * 0.05, dy + r * 0.34) < r * 0.13);
+
+              let color = "#dce6fa";
+              if (d > r - 1.2) {
+                color = "#b8cae8";
+              } else if (crater && b < 0.72) {
+                color = "#b4c5e4";
+              } else if (light > 0.15 || (light > -0.1 && b < 0.55)) {
+                color = "#f2f6ff";
+              } else if (light < -0.3 && b > 0.38) {
+                color = "#c2d2ee";
+              }
+              targetCtx.fillStyle = color;
+              targetCtx.fillRect(x, y, 1, 1);
+            } else {
+              const falloff = 1 - (d - r) / (haloR - r);
+              if (falloff > 0.72 && falloff > b * 1.1) {
+                targetCtx.fillStyle = "#5c75a6";
+                targetCtx.fillRect(x, y, 1, 1);
+              } else if (falloff > 0.36 && (falloff - 0.18) > b * 0.92) {
+                targetCtx.fillStyle = "#364c7d";
+                targetCtx.fillRect(x, y, 1, 1);
+              } else if (falloff > 0.08 && falloff * 0.65 > b) {
+                targetCtx.fillStyle = "#22325c";
+                targetCtx.fillRect(x, y, 1, 1);
+              }
+            }
+          }
+        }
+        return { x: mx, y: my, r: r, haloR: haloR };
+      }
+
+      function drawHillsAndVillage(targetCtx, width, height, rng) {
+        cottages = [];
+        const baseFar = Math.round(height * 0.8);
+        const baseMid = Math.round(height * 0.86);
+        const baseNear = Math.round(height * 0.92);
+
+        const farTop = new Int16Array(width);
+        const midTop = new Int16Array(width);
+        const nearTop = new Int16Array(width);
+
+        for (let x = 0; x < width; x++) {
+          const u = x / Math.max(1, width);
+          farTop[x] = Math.round(
+            baseFar -
+              Math.sin(u * Math.PI * 2.1 + 0.4) * (height * 0.045) -
+              Math.cos(u * Math.PI * 5.2 + 1.1) * (height * 0.015)
+          );
+          midTop[x] = Math.round(
+            baseMid -
+              Math.sin(u * Math.PI * 2.8 + 2.1) * (height * 0.036) -
+              Math.sin(u * Math.PI * 6.5) * (height * 0.008)
+          );
+          nearTop[x] = Math.round(
+            baseNear -
+              Math.sin(u * Math.PI * 1.9 + 3.6) * (height * 0.025) -
+              Math.cos(u * Math.PI * 4.7 + 0.6) * (height * 0.009)
+          );
+        }
+
+        // Far ridge
+        for (let x = 0; x < width; x++) {
+          const top = farTop[x];
+          for (let y = top; y < height; y++) {
+            const depth = y - top;
+            const b = bayerThreshold(x, y);
+            let color = "#101836";
+            if (depth <= 1) {
+              color = "#2d406b";
+            } else if (depth < 7 && (1 - depth / 7) * 0.7 > b) {
+              color = "#1f2e54";
+            }
+            targetCtx.fillStyle = color;
+            targetCtx.fillRect(x, y, 1, 1);
+          }
+        }
+
+        // Tiny distant cottages resting along the far/mid valley slopes
+        const cottageCandidates = [0.28, 0.34, 0.44, 0.56, 0.63, 0.71, 0.76];
+        for (let i = 0; i < cottageCandidates.length; i++) {
+          if (rng() < 0.22 && i !== 2 && i !== 4) continue;
+          const cx = Math.round(width * (cottageCandidates[i] + (rng() - 0.5) * 0.03));
+          if (cx < 8 || cx >= width - 10) continue;
+          const cw = 6 + (rng() > 0.55 ? 2 : 0);
+          const ch = 4 + (rng() > 0.5 ? 1 : 0);
+          const cy = midTop[cx] - 1;
+
+          // Cottage walls
+          pxRect(targetCtx, cx, cy - ch + 1, cw, ch, "#12172b");
+          // Pitched dark roof + snow cap
+          pxRect(targetCtx, cx - 1, cy - ch, cw + 2, 1, "#2a3559");
+          pxRect(targetCtx, cx, cy - ch - 1, cw, 1, "#9eb3d9");
+          pxRect(targetCtx, cx + 1, cy - ch - 2, cw - 2, 1, "#cddcf5");
+
+          // Warm window positions saved for subtle live flicker
+          const winX = cx + 1 + (rng() > 0.5 ? 1 : 0);
+          const winY = cy - ch + 2;
+          cottages.push({
+            x: winX,
+            y: winY,
+            second: cw >= 7 && rng() > 0.35,
+            phase: rng() * Math.PI * 2,
+            speed: 0.9 + rng() * 1.1
+          });
+        }
+
+        // Mid snowy rolling hill
+        for (let x = 0; x < width; x++) {
+          const top = midTop[x];
+          for (let y = top; y < height; y++) {
+            const depth = y - top;
+            const b = bayerThreshold(x, y);
+            let color = "#1d2a4d";
+            if (depth <= 1) {
+              color = "#8ea5cc";
+            } else if (depth <= 3) {
+              color = b < 0.65 ? "#6a81ad" : "#445a8a";
+            } else if (depth < 12 && (1 - depth / 12) * 0.72 > b) {
+              color = "#2f416e";
+            }
+            targetCtx.fillStyle = color;
+            targetCtx.fillRect(x, y, 1, 1);
+          }
+        }
+
+        // Near snowbank slope
+        for (let x = 0; x < width; x++) {
+          const top = nearTop[x];
+          for (let y = top; y < height; y++) {
+            const depth = y - top;
+            const b = bayerThreshold(x, y);
+            let color = "#3c4f7d";
+            if (depth === 0) {
+              color = "#e6eefc";
+            } else if (depth <= 2) {
+              color = b < 0.75 ? "#c5d6f0" : "#9db3d6";
+            } else if (depth <= 6) {
+              color = (1 - (depth - 2) / 5) * 0.85 > b ? "#8da3c9" : "#5e75a3";
+            } else if (depth < 16 && (1 - depth / 16) * 0.75 > b) {
+              color = "#4b608e";
+            }
+            targetCtx.fillStyle = color;
+            targetCtx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+
+      function drawBlossom(targetCtx, cx, cy, rng, scale) {
+        const x = Math.round(cx);
+        const y = Math.round(cy);
+        const deep = "#a8261f";
+        const mid = "#d93e2e";
+        const bright = "#ff6e54";
+        const blush = "#ffb8aa";
+        const stamen = "#ffd875";
+
+        if (scale === 0) {
+          // Tiny bud
+          px(targetCtx, x, y, rng() > 0.45 ? mid : bright);
+          if (rng() > 0.5) px(targetCtx, x + 1, y, deep);
+          return;
+        }
+
+        if (scale === 1) {
+          // Small 3-4px cross flower
+          const petalMain = rng() > 0.4 ? bright : mid;
+          px(targetCtx, x - 1, y, mid);
+          px(targetCtx, x + 1, y, petalMain);
+          px(targetCtx, x, y - 1, bright);
+          px(targetCtx, x, y + 1, deep);
+          px(targetCtx, x, y, rng() > 0.35 ? stamen : blush);
+          return;
+        }
+
+        // Lush 5-petal plum blossom
+        px(targetCtx, x - 2, y, mid);
+        px(targetCtx, x - 1, y - 1, bright);
+        px(targetCtx, x - 1, y + 1, deep);
+        px(targetCtx, x, y - 2, rng() > 0.35 ? blush : bright);
+        px(targetCtx, x + 1, y - 1, bright);
+        px(targetCtx, x + 2, y, rng() > 0.4 ? bright : mid);
+        px(targetCtx, x + 1, y + 1, mid);
+        px(targetCtx, x, y + 1, deep);
+        px(targetCtx, x - 1, y, bright);
+        px(targetCtx, x + 1, y, blush);
+        px(targetCtx, x, y - 1, bright);
+        px(targetCtx, x, y, stamen);
+      }
+
+      function paintBranchesAndBlossoms(targetCtx, width, height, rng) {
+        lanterns = [];
+        clusterGlows = [];
+
+        // Track bark mask so we can dust crisp snow on upper exposed edges
+        const barkMask = new Uint8Array(width * height);
+        const blossomPoints = [];
+        const lanternAnchors = [];
+
+        function stampBark(cx, cy, radius) {
+          const r = Math.max(1, radius);
+          const ri = Math.ceil(r);
+          for (let oy = -ri; oy <= ri; oy++) {
+            for (let ox = -ri; ox <= ri; ox++) {
+              if (ox * ox + oy * oy > r * r + 0.35) continue;
+              const pxX = Math.round(cx + ox);
+              const pxY = Math.round(cy + oy);
+              if (pxX < 0 || pxX >= width || pxY < 0 || pxY >= height) continue;
+
+              // Espresso-brown bark shading with warm top-edge highlight
+              let col = "#2e1d18";
+              if (oy > r * 0.25) {
+                col = "#180f0c";
+              } else if (oy < -r * 0.35 && hash2D(pxX, pxY, 7) > 0.28) {
+                col = "#4c3127";
+              } else if (hash2D(pxX, pxY, 13) > 0.84) {
+                col = "#3e271f";
+              }
+              targetCtx.fillStyle = col;
+              targetCtx.fillRect(pxX, pxY, 1, 1);
+              barkMask[pxY * width + pxX] = 1;
+            }
+          }
+        }
+
+        function traceGnarledBranch(points, rStart, rEnd, blossomDensity, anchorIdx) {
+          const segs = points.length - 1;
+          for (let s = 0; s < segs; s++) {
+            const p0 = points[s];
+            const p1 = points[s + 1];
+            const steps = Math.max(6, Math.ceil(Math.hypot(p1.x - p0.x, p1.y - p0.y) * 1.4));
+            for (let i = 0; i <= steps; i++) {
+              const localT = i / steps;
+              const totalT = (s + localT) / segs;
+              const x = p0.x + (p1.x - p0.x) * localT + Math.sin(totalT * Math.PI * 3.5) * (s === 0 ? 0.4 : 0.7);
+              const y = p0.y + (p1.y - p0.y) * localT;
+              const radius = rStart + (rEnd - rStart) * totalT;
+              stampBark(x, y, radius);
+
+              if (blossomDensity > 0 && totalT > 0.18 && rng() < blossomDensity) {
+                blossomPoints.push({
+                  x: x + (rng() - 0.5) * (radius * 2.4 + 4),
+                  y: y + (rng() - 0.5) * (radius * 2 + 4),
+                  scale: rng() > 0.68 ? 2 : rng() > 0.25 ? 1 : 0
+                });
+              }
+
+              if (anchorIdx !== null && s === anchorIdx && i === Math.floor(steps * 0.55)) {
+                lanternAnchors.push({ x: Math.round(x), y: Math.round(y + radius + 1) });
+              }
+            }
+          }
+        }
+
+        // Left dramatic plum tree curving in from left edge (center kept clear)
+        traceGnarledBranch(
+          [
+            { x: -4, y: height * 0.72 },
+            { x: width * 0.04, y: height * 0.58 },
+            { x: width * 0.07, y: height * 0.43 },
+            { x: width * 0.14, y: height * 0.29 },
+            { x: width * 0.24, y: height * 0.21 },
+            { x: width * 0.31, y: height * 0.16 }
+          ],
+          5.6,
+          1.4,
+          0.11,
+          3
+        );
+        // Left lower sweeping bough
+        traceGnarledBranch(
+          [
+            { x: width * 0.06, y: height * 0.45 },
+            { x: width * 0.15, y: height * 0.49 },
+            { x: width * 0.23, y: height * 0.44 },
+            { x: width * 0.29, y: height * 0.46 }
+          ],
+          3.4,
+          1.0,
+          0.14,
+          1
+        );
+        // Left upper delicate twig
+        traceGnarledBranch(
+          [
+            { x: width * 0.12, y: height * 0.31 },
+            { x: width * 0.1, y: height * 0.19 },
+            { x: width * 0.18, y: height * 0.11 },
+            { x: width * 0.25, y: height * 0.09 }
+          ],
+          2.6,
+          0.9,
+          0.16,
+          null
+        );
+        // Left side shoot
+        traceGnarledBranch(
+          [
+            { x: width * 0.04, y: height * 0.24 },
+            { x: width * 0.09, y: height * 0.15 },
+            { x: width * 0.06, y: height * 0.07 }
+          ],
+          2.4,
+          0.9,
+          0.12,
+          null
+        );
+        // Left lower accent twig
+        traceGnarledBranch(
+          [
+            { x: -2, y: height * 0.56 },
+            { x: width * 0.09, y: height * 0.62 },
+            { x: width * 0.18, y: height * 0.65 }
+          ],
+          2.8,
+          0.9,
+          0.13,
+          null
+        );
+
+        // Right dramatic plum tree curving in from right edge (stays clear of moon & center)
+        traceGnarledBranch(
+          [
+            { x: width + 4, y: height * 0.78 },
+            { x: width * 0.95, y: height * 0.62 },
+            { x: width * 0.89, y: height * 0.48 },
+            { x: width * 0.81, y: height * 0.38 },
+            { x: width * 0.73, y: height * 0.31 },
+            { x: width * 0.69, y: height * 0.27 }
+          ],
+          5.4,
+          1.3,
+          0.11,
+          2
+        );
+        // Right lower sweeping bough
+        traceGnarledBranch(
+          [
+            { x: width * 0.91, y: height * 0.52 },
+            { x: width * 0.82, y: height * 0.56 },
+            { x: width * 0.74, y: height * 0.53 }
+          ],
+          3.1,
+          1.0,
+          0.14,
+          1
+        );
+        // Right far-top framing twig arching beneath moon
+        traceGnarledBranch(
+          [
+            { x: width + 2, y: height * 0.35 },
+            { x: width * 0.91, y: height * 0.34 },
+            { x: width * 0.85, y: height * 0.29 }
+          ],
+          2.4,
+          0.9,
+          0.14,
+          null
+        );
+        // Right small bottom-right twig
+        traceGnarledBranch(
+          [
+            { x: width * 0.96, y: height * 0.65 },
+            { x: width * 0.87, y: height * 0.68 },
+            { x: width * 0.8, y: height * 0.66 }
+          ],
+          2.5,
+          0.9,
+          0.13,
+          null
+        );
+
+        // Crisp pale snow crust resting along upper exposed branch pixels
+        for (let y = 1; y < height - 1; y++) {
+          for (let x = 0; x < width; x++) {
+            const idx = y * width + x;
+            if (!barkMask[idx]) continue;
+            if (barkMask[(y - 1) * width + x]) continue;
+            const n = hash2D(x, y, 29);
+            if (n > 0.14) {
+              targetCtx.fillStyle = n > 0.45 ? "#edf4ff" : "#c4d6f0";
+              targetCtx.fillRect(x, y - 1, 1, 1);
+              // Occasional extra snow drift thickness on wider horizontal boughs
+              if (n > 0.68 && y > 2 && !barkMask[(y - 2) * width + x]) {
+                targetCtx.fillStyle = "#f2f7ff";
+                targetCtx.fillRect(x, y - 2, 1, 1);
+              }
+            }
+          }
+        }
+
+        // Paint dense plum blossom clusters on branches & twigs
+        for (let i = 0; i < blossomPoints.length; i++) {
+          const bp = blossomPoints[i];
+          drawBlossom(targetCtx, bp.x, bp.y, rng, bp.scale);
+          if (i % 7 === 0 && bp.scale === 2) {
+            clusterGlows.push({ x: Math.round(bp.x), y: Math.round(bp.y), phase: rng() * Math.PI * 2 });
+          }
+          // Add companion buds/petals to create rich clustered silhouettes
+          if (rng() > 0.45) {
+            drawBlossom(
+              targetCtx,
+              bp.x + (rng() - 0.5) * 8,
+              bp.y + (rng() - 0.5) * 7,
+              rng,
+              rng() > 0.5 ? 1 : 0
+            );
+          }
+        }
+
+        // Configure hanging warm paper lanterns from the curated anchor points
+        for (let i = 0; i < lanternAnchors.length; i++) {
+          const a = lanternAnchors[i];
+          lanterns.push({
+            ax: a.x,
+            ay: a.y,
+            ropeLen: 8 + (i % 2) * 5,
+            radius: i % 2 === 0 ? 3.5 : 3,
+            phase: i * 1.45 + 0.3,
+            speed: 1.05 + (i % 3) * 0.22
+          });
+        }
+      }
+
+      function initStars(width, height, moon, rng) {
+        stars = [];
+        const count = Math.max(26, Math.round((width * height) / 1700));
+        for (let i = 0; i < count; i++) {
+          const sx = Math.floor(rng() * width);
+          const sy = Math.floor(rng() * (height * 0.68));
+          if (Math.hypot(sx - moon.x, sy - moon.y) < moon.r * 2.2) continue;
+          // Keep far center delicate and sparse
+          stars.push({
+            x: sx,
+            y: sy,
+            phase: rng() * Math.PI * 2,
+            speed: 0.7 + rng() * 1.7,
+            bright: rng() > 0.62,
+            cross: rng() > 0.85
+          });
+        }
+      }
+
+      function initParticles(width, height, rng) {
+        snowflakes = [];
+        const snowCount = Math.max(55, Math.round((width * height) / 1200));
+        for (let i = 0; i < snowCount; i++) {
+          snowflakes.push({
+            x: rng() * width,
+            y: rng() * height,
+            speedY: 5 + rng() * 10,
+            drift: (rng() - 0.5) * 4,
+            big: rng() > 0.86,
+            bright: rng() > 0.38,
+            phase: rng() * Math.PI * 2
+          });
+        }
+
+        petals = [];
+        const petalCount = Math.max(18, Math.round((width * height) / 4200));
+        for (let i = 0; i < petalCount; i++) {
+          petals.push({
+            x: rng() * width,
+            y: rng() * height,
+            speedX: 9 + rng() * 11,
+            speedY: 5 + rng() * 7,
+            phase: rng() * Math.PI * 2,
+            freq: 1.4 + rng() * 1.8,
+            tint: rng() > 0.52 ? "#ff6e54" : rng() > 0.25 ? "#d93e2e" : "#ffb0a2"
+          });
+        }
+      }
+
+      function buildScene() {
+        PX = window.innerWidth < 768 ? 2 : 3;
+        W = Math.max(160, Math.ceil(window.innerWidth / PX));
+        H = Math.max(110, Math.ceil(window.innerHeight / PX));
+
+        canvas.width = W;
+        canvas.height = H;
+        bgCanvas.width = W;
+        bgCanvas.height = H;
+
+        ctx.imageSmoothingEnabled = false;
+        bgCtx.imageSmoothingEnabled = false;
+
+        const rng = createRng(187351941);
+        drawSky(bgCtx, W, H);
+        const moon = drawMoon(bgCtx, W, H);
+        drawHillsAndVillage(bgCtx, W, H, rng);
+        paintBranchesAndBlossoms(bgCtx, W, H, rng);
+
+        initStars(W, H, moon, rng);
+        initParticles(W, H, rng);
+      }
+
+      function drawStars(targetCtx, t) {
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
+          if (tw < 0.16) continue;
+          const col = tw > 0.72 && s.bright ? "#f0f5ff" : tw > 0.45 ? "#9ab0da" : "#4b618f";
+          px(targetCtx, s.x, s.y, col);
+          if (s.cross && tw > 0.78) {
+            px(targetCtx, s.x - 1, s.y, "#6f86b5");
+            px(targetCtx, s.x + 1, s.y, "#6f86b5");
+            px(targetCtx, s.x, s.y - 1, "#6f86b5");
+            px(targetCtx, s.x, s.y + 1, "#6f86b5");
+          }
+        }
+      }
+
+      function drawCottageLights(targetCtx, t) {
+        for (let i = 0; i < cottages.length; i++) {
+          const c = cottages[i];
+          const pulse = 0.5 + 0.5 * Math.sin(t * c.speed + c.phase);
+          const winCol = pulse > 0.45 ? "#ffd479" : "#f5a647";
+          // Subtle Bayer-dithered amber micro-halo
+          if (pulse > 0.35) {
+            px(targetCtx, c.x - 1, c.y, "rgba(255, 165, 65, 0.25)");
+            px(targetCtx, c.x + 1, c.y, "rgba(255, 165, 65, 0.25)");
+            px(targetCtx, c.x, c.y - 1, "rgba(255, 165, 65, 0.22)");
+          }
+          px(targetCtx, c.x, c.y, winCol);
+          if (c.second) {
+            px(targetCtx, c.x + 2, c.y, pulse > 0.65 ? "#ffe3a3" : "#e8983c");
+          }
+        }
+      }
+
+      function drawLanterns(targetCtx, t) {
+        for (let i = 0; i < lanterns.length; i++) {
+          const l = lanterns[i];
+          const angle = Math.sin(t * l.speed + l.phase) * 0.14;
+          const bx = Math.round(l.ax + Math.sin(angle) * l.ropeLen);
+          const by = Math.round(l.ay + Math.cos(angle) * l.ropeLen);
+          const pulse = 0.85 + 0.15 * Math.sin(t * 2.2 + l.phase);
+
+          // Soft Bayer-dithered amber halo around hanging lantern
+          const haloR = Math.round((l.radius + 11) * pulse);
+          const hMinX = Math.max(0, bx - haloR);
+          const hMaxX = Math.min(W - 1, bx + haloR);
+          const hMinY = Math.max(0, by + 3 - haloR);
+          const hMaxY = Math.min(H - 1, by + 3 + haloR);
+
+          for (let y = hMinY; y <= hMaxY; y++) {
+            for (let x = hMinX; x <= hMaxX; x++) {
+              const dist = Math.hypot(x - bx, y - (by + 3));
+              if (dist > haloR) continue;
+              const f = 1 - dist / haloR;
+              const b = bayerThreshold(x, y);
+              if (f > 0.62 && f > b * 0.95) {
+                targetCtx.fillStyle = "rgba(255, 198, 92, 0.34)";
+                targetCtx.fillRect(x, y, 1, 1);
+              } else if (f > 0.32 && (f - 0.12) > b * 0.9) {
+                targetCtx.fillStyle = "rgba(235, 128, 48, 0.22)";
+                targetCtx.fillRect(x, y, 1, 1);
+              } else if (f > 0.08 && f * 0.72 > b) {
+                targetCtx.fillStyle = "rgba(180, 68, 36, 0.14)";
+                targetCtx.fillRect(x, y, 1, 1);
+              }
+            }
+          }
+
+          // Hanging cord
+          const cordSteps = Math.max(2, l.ropeLen);
+          for (let s = 0; s <= cordSteps; s++) {
+            const ct = s / cordSteps;
+            const cx = Math.round(l.ax + (bx - l.ax) * ct);
+            const cy = Math.round(l.ay + (by - l.ay) * ct);
+            px(targetCtx, cx, cy, "#1d1310");
+          }
+
+          // Paper lantern top & bottom wooden caps
+          pxRect(targetCtx, bx - 1, by, 3, 1, "#2a1812");
+          pxRect(targetCtx, bx - 2, by + 1, 5, 1, "#c93822");
+          pxRect(targetCtx, bx - 2, by + 2, 5, 3, "#e85f2c");
+          pxRect(targetCtx, bx - 1, by + 1, 3, 4, "#ffaa44");
+          pxRect(targetCtx, bx - 1, by + 2, 3, 2, "#ffe08a");
+          pxRect(targetCtx, bx - 2, by + 5, 5, 1, "#c93822");
+          pxRect(targetCtx, bx - 1, by + 6, 3, 1, "#2a1812");
+
+          // Subtle swaying crimson tassel
+          const tx = bx + (angle > 0.06 ? 1 : angle < -0.06 ? -1 : 0);
+          px(targetCtx, tx, by + 7, "#d93e2e");
+          px(targetCtx, tx, by + 8, "#a8261f");
+        }
+      }
+
+      function drawBlossomGlows(targetCtx, t) {
+        for (let i = 0; i < clusterGlows.length; i++) {
+          const g = clusterGlows[i];
+          const tw = 0.5 + 0.5 * Math.sin(t * 1.4 + g.phase);
+          if (tw < 0.45) continue;
+          const col = "rgba(255, 110, 84, 0.14)";
+          px(targetCtx, g.x - 2, g.y, col);
+          px(targetCtx, g.x + 2, g.y, col);
+          px(targetCtx, g.x, g.y - 2, col);
+          px(targetCtx, g.x, g.y + 2, col);
+        }
+      }
+
+      function drawSnowAndPetals(targetCtx, t) {
+        const gust = Math.sin(t * 0.42) * 0.5 + Math.sin(t * 0.91 + 1.2) * 0.35;
+        const wind = 4.2 + gust * 7.5;
+
+        // Delicate falling pixel snow
+        for (let i = 0; i < snowflakes.length; i++) {
+          const f = snowflakes[i];
+          const sx = Math.floor(((f.x + t * (wind * 0.65 + f.drift) + Math.sin(t * 0.8 + f.phase) * 3) % W + W) % W);
+          const sy = Math.floor(((f.y + t * f.speedY) % H + H) % H);
+          const col = f.bright ? "#ebf2ff" : "#9db3d9";
+          px(targetCtx, sx, sy, col, f.big ? 2 : 1);
+        }
+
+        // Drifting crimson & coral plum-blossom petals
+        for (let i = 0; i < petals.length; i++) {
+          const p = petals[i];
+          const pxPos = Math.floor(
+            ((p.x + t * (p.speedX + wind * 0.85) + Math.sin(t * p.freq + p.phase) * 5) % (W + 8) + (W + 8)) % (W + 8)
+          ) - 4;
+          const pyPos = Math.floor(
+            ((p.y + t * p.speedY + Math.cos(t * (p.freq * 0.85) + p.phase) * 3) % (H + 8) + (H + 8)) % (H + 8)
+          ) - 4;
+
+          if (pxPos < -2 || pxPos > W + 1 || pyPos < -2 || pyPos > H + 1) continue;
+          const spin = Math.floor(t * 3.2 + p.phase) & 3;
+          if (spin === 0) {
+            px(targetCtx, pxPos, pyPos, p.tint);
+            px(targetCtx, pxPos + 1, pyPos, "#ffb8aa");
+          } else if (spin === 1) {
+            px(targetCtx, pxPos, pyPos, p.tint);
+            px(targetCtx, pxPos + 1, pyPos + 1, "#a8261f");
+          } else if (spin === 2) {
+            px(targetCtx, pxPos, pyPos, p.tint);
+            px(targetCtx, pxPos, pyPos + 1, "#ffb8aa");
+          } else {
+            px(targetCtx, pxPos, pyPos, "#d93e2e");
+          }
+        }
+      }
+
+      function drawFrame(t) {
+        ctx.drawImage(bgCanvas, 0, 0);
+        drawStars(ctx, t);
+        drawCottageLights(ctx, t);
+        drawBlossomGlows(ctx, t);
+        drawLanterns(ctx, t);
+        drawSnowAndPetals(ctx, t);
+      }
+
+      function loop(now) {
+        if (!lastT) {
+          lastT = now;
+          drawFrame(0);
+        }
+        const dt = Math.min(100, Math.max(0, now - lastT));
+        lastT = now;
+        acc += dt;
+        if (acc >= FRAME_INTERVAL) {
+          acc -= FRAME_INTERVAL;
+          elapsed += FRAME_INTERVAL * 0.001;
+          drawFrame(elapsed);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      // PFP preview card toggle
+      const toggleBtn = document.getElementById("pfpToggle");
+      const toggleLabel = document.getElementById("pfpToggleLabel");
+      const overlay = document.getElementById("pfpOverlay");
+
+      function setPreviewOpen(open) {
+        overlay.classList.toggle("is-open", open);
+        overlay.setAttribute("aria-hidden", open ? "false" : "true");
+        toggleBtn.setAttribute("aria-pressed", open ? "true" : "false");
+        toggleLabel.textContent = open ? "Hide PFP" : "Preview PFP";
+      }
+
+      toggleBtn.addEventListener("click", function () {
+        setPreviewOpen(!overlay.classList.contains("is-open"));
+      });
+
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && overlay.classList.contains("is-open")) {
+          setPreviewOpen(false);
+        }
+      });
+
+      let resizeTimer = null;
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          buildScene();
+          drawFrame(elapsed);
+        }, 120);
+      });
+
+      buildScene();
+      drawFrame(0);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Harbor Lantern Rite — Pixel Background Preview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --panel-bg: rgba(8, 15, 38, 0.72);
+      --panel-border: rgba(255, 209, 102, 0.28);
+      --panel-text: #eef3ff;
+      --panel-muted: #9eb0d6;
+      --accent: #ffd166;
+      --crimson: #e84838;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050a1e;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    canvas#scene {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .ui-toggle {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 20;
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--panel-text);
+      padding: 7px 12px;
+      font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: 0.04em;
+      border-radius: 6px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: border-color 140ms ease, background 140ms ease, transform 100ms ease;
+    }
+
+    .ui-toggle:hover {
+      border-color: rgba(255, 209, 102, 0.65);
+      background: rgba(13, 24, 56, 0.86);
+    }
+
+    .ui-toggle:active {
+      transform: translateY(1px);
+    }
+
+    .ui-toggle .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 1px;
+      background: var(--crimson);
+      box-shadow: 0 0 6px var(--accent);
+    }
+
+    .pfp-card {
+      position: fixed;
+      top: 52px;
+      right: 14px;
+      z-index: 20;
+      width: 248px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px rgba(2, 5, 16, 0.55);
+      color: var(--panel-text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .pfp-card[hidden] {
+      display: none;
+    }
+
+    .pfp-ring {
+      width: 104px;
+      height: 104px;
+      padding: 3px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #e84838, #ffd166 42%, #64d2ff 74%, #c28cff);
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.25);
+    }
+
+    .pfp-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      object-fit: cover;
+      border: 2px solid #081026;
+      background: #0d1838;
+    }
+
+    .pfp-meta {
+      text-align: center;
+    }
+
+    .pfp-handle {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff6dc;
+      letter-spacing: 0.03em;
+    }
+
+    .pfp-sub {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--panel-muted);
+    }
+
+    .swatches {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .hint {
+      position: fixed;
+      left: 14px;
+      bottom: 12px;
+      z-index: 10;
+      font-size: 11px;
+      color: rgba(214, 226, 255, 0.62);
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Animated pixel-art Harbor Lantern Rite night sky"></canvas>
+
+  <button id="togglePfp" class="ui-toggle" type="button" aria-expanded="false" aria-controls="pfpCard">
+    <span class="dot" aria-hidden="true"></span>
+    <span id="toggleLabel">Show PFP</span>
+  </button>
+
+  <aside id="pfpCard" class="pfp-card" hidden>
+    <div class="pfp-ring">
+      <img src="https://avatars.githubusercontent.com/u/187351941?s=160" alt="frogscooper avatar" width="160" height="160" />
+    </div>
+    <div class="pfp-meta">
+      <div class="pfp-handle">frogscooper</div>
+      <div class="pfp-sub">Harbor Lantern Rite Preview</div>
+    </div>
+    <div class="swatches" aria-hidden="true">
+      <span class="swatch" style="background:#e84838" title="Vermilion"></span>
+      <span class="swatch" style="background:#ffd166" title="Lantern Gold"></span>
+      <span class="swatch" style="background:#64d2ff" title="Cyan"></span>
+      <span class="swatch" style="background:#c28cff" title="Violet"></span>
+      <span class="swatch" style="background:#1b2f5e" title="Harbor Navy"></span>
+    </div>
+  </aside>
+
+  <div class="hint">Click sky to launch firework</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const toggleBtn = document.getElementById('togglePfp');
+      const toggleLabel = document.getElementById('toggleLabel');
+      const pfpCard = document.getElementById('pfpCard');
+
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isHidden = pfpCard.hasAttribute('hidden');
+        if (isHidden) {
+          pfpCard.removeAttribute('hidden');
+          toggleBtn.setAttribute('aria-expanded', 'true');
+          toggleLabel.textContent = 'Hide PFP';
+        } else {
+          pfpCard.setAttribute('hidden', '');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          toggleLabel.textContent = 'Show PFP';
+        }
+      });
+
+      const SKY_BANDS = ['#050a1e', '#0d1838', '#1b2f5e', '#2b4478'];
+      const FIREWORK_PALETTES = [
+        { core: '#fff5e4', main: '#e84838', tail: '#9e2620', spark: '#ff9078' },
+        { core: '#effcff', main: '#64d2ff', tail: '#1f70a8', spark: '#b5ecff' },
+        { core: '#fffbe0', main: '#ffd166', tail: '#b8761c', spark: '#ffeaa8' },
+        { core: '#f6edff', main: '#c28cff', tail: '#6d3ba8', spark: '#e0c2ff' }
+      ];
+
+      const BAYER_4X4 = [
+        [0, 8, 2, 10],
+        [12, 4, 14, 6],
+        [3, 11, 1, 9],
+        [15, 7, 13, 5]
+      ];
+
+      const TARGET_FPS = 20;
+      const FRAME_MS = 1000 / TARGET_FPS;
+
+      let px = 3;
+      let W = 0;
+      let H = 0;
+      let horizonY = 0;
+      let moon = { x: 0, y: 0, r: 16 };
+
+      let skyBuffer = null;
+      let mountainBack = [];
+      let mountainMid = [];
+      let buildings = [];
+      let dockPosts = [];
+      let hangingLanterns = [];
+      let stars = [];
+      let skyLanterns = [];
+      let rockets = [];
+      let sparks = [];
+      let snow = [];
+      let petals = [];
+
+      let timeSec = 0;
+      let nextFireworkAt = 1.1;
+      let lastT = 0;
+      let accumulator = 0;
+      let seedState = 0x5f3759df;
+
+      function srand(s) {
+        seedState = s >>> 0;
+      }
+
+      function rand() {
+        let t = (seedState += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+
+      function pRect(c, x, y, w, h, color) {
+        const prev = c.fillStyle;
+        if (color !== undefined) c.fillStyle = color;
+        c.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+        c.fillStyle = prev;
+      }
+
+      function pDot(c, x, y, color) {
+        const prev = c.fillStyle;
+        if (color !== undefined) c.fillStyle = color;
+        c.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+        c.fillStyle = prev;
+      }
+
+      function drawSkyBuffer() {
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const o = off.getContext('2d', { alpha: false });
+
+        // Bayer-dithered midnight sapphire/navy sky
+        for (let y = 0; y < horizonY; y++) {
+          const t = y / Math.max(1, horizonY - 1);
+          // Stretch gradient slightly so upper sky stays deep #050a1e
+          const scaled = Math.pow(t, 1.12) * (SKY_BANDS.length - 1);
+          const idx = Math.min(SKY_BANDS.length - 2, Math.floor(scaled));
+          const frac = scaled - idx;
+          const row = BAYER_4X4[y & 3];
+          for (let x = 0; x < W; x++) {
+            const threshold = (row[x & 3] + 0.5) / 16;
+            o.fillStyle = frac > threshold ? SKY_BANDS[idx + 1] : SKY_BANDS[idx];
+            o.fillRect(x, y, 1, 1);
+          }
+        }
+
+        // Subtle warm horizon haze behind the harbor silhouette
+        const hazeH = Math.max(12, Math.floor(horizonY * 0.16));
+        for (let y = horizonY - hazeH; y < horizonY; y++) {
+          const hFrac = (y - (horizonY - hazeH)) / Math.max(1, hazeH);
+          const row = BAYER_4X4[y & 3];
+          for (let x = 0; x < W; x++) {
+            const centerBoost = 1 - Math.min(1, Math.abs(x - W * 0.5) / (W * 0.55));
+            const prob = hFrac * hFrac * (0.28 + 0.34 * centerBoost);
+            const threshold = (row[x & 3] + 0.5) / 16;
+            if (prob > threshold) {
+              o.fillStyle = prob > 0.42 ? '#3a4a78' : '#2d3f6e';
+              o.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+
+        // Soft moon halo (stepped + Bayer dithered)
+        const haloOuter = moon.r * 3.1;
+        const haloMid = moon.r * 1.95;
+        const y0 = Math.max(0, Math.floor(moon.y - haloOuter));
+        const y1 = Math.min(horizonY - 1, Math.ceil(moon.y + haloOuter));
+        const x0 = Math.max(0, Math.floor(moon.x - haloOuter));
+        const x1 = Math.min(W - 1, Math.ceil(moon.x + haloOuter));
+        for (let y = y0; y <= y1; y++) {
+          const row = BAYER_4X4[y & 3];
+          for (let x = x0; x <= x1; x++) {
+            const dx = x - moon.x;
+            const dy = y - moon.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist <= moon.r || dist > haloOuter) continue;
+            const threshold = (row[x & 3] + 0.5) / 16;
+            if (dist < haloMid) {
+              const p = 1 - (dist - moon.r) / Math.max(1, haloMid - moon.r);
+              if (p * 0.8 > threshold) {
+                o.fillStyle = p > 0.58 ? '#5d7ab0' : '#3a5489';
+                o.fillRect(x, y, 1, 1);
+              }
+            } else {
+              const p = 1 - (dist - haloMid) / Math.max(1, haloOuter - haloMid);
+              if (p * 0.35 > threshold) {
+                o.fillStyle = '#243a69';
+                o.fillRect(x, y, 1, 1);
+              }
+            }
+          }
+        }
+
+        // Base water gradient
+        for (let y = horizonY; y < H; y++) {
+          const wt = (y - horizonY) / Math.max(1, H - horizonY - 1);
+          const row = BAYER_4X4[y & 3];
+          const threshold = row[(y * 3) & 3];
+          for (let x = 0; x < W; x++) {
+            const th = (row[x & 3] + 0.5) / 16;
+            if (wt < 0.25) {
+              o.fillStyle = wt * 4 > th ? '#0e1d40' : '#162952';
+            } else if (wt < 0.65) {
+              o.fillStyle = (wt - 0.25) * 2.5 > th ? '#08122b' : '#0e1d40';
+            } else {
+              o.fillStyle = (wt - 0.65) * 2.85 > th ? '#050b1c' : '#08122b';
+            }
+            o.fillRect(x, y, 1, 1);
+          }
+          void threshold;
+        }
+
+        skyBuffer = off;
+      }
+
+      function generateWorld() {
+        srand(20261228);
+        horizonY = Math.floor(H * 0.74);
+
+        // Cratered moon balanced left of center
+        const minDim = Math.min(W, H);
+        moon = {
+          x: Math.floor(W * 0.23),
+          y: Math.floor(H * 0.23),
+          r: Math.max(11, Math.min(24, Math.floor(minDim * 0.068)))
+        };
+
+        // Twinkling pixel stars
+        stars = [];
+        const starCount = Math.floor((W * horizonY) / 480);
+        for (let i = 0; i < starCount; i++) {
+          const sx = Math.floor(rand() * W);
+          const sy = Math.floor(rand() * (horizonY * 0.78));
+          const distMoon = Math.hypot(sx - moon.x, sy - moon.y);
+          if (distMoon < moon.r * 1.45) continue;
+          const colors = ['#dce8ff', '#a8c2f0', '#ffe9b8', '#c8b8ff'];
+          stars.push({
+            x: sx,
+            y: sy,
+            phase: rand() * Math.PI * 2,
+            speed: 0.9 + rand() * 1.8,
+            big: rand() < 0.14,
+            color: colors[Math.floor(rand() * colors.length)]
+          });
+        }
+
+        // Layered distant mountain silhouettes
+        mountainBack = [];
+        mountainMid = [];
+        for (let x = 0; x < W; x++) {
+          const n1 = Math.sin(x * 0.017 + 0.4) * 14 + Math.sin(x * 0.041 + 2.1) * 7 + Math.cos(x * 0.008) * 10;
+          const n2 = Math.sin(x * 0.025 + 1.8) * 9 + Math.cos(x * 0.056 + 0.7) * 5;
+          // Carve slightly lower bay around center for harbor framing
+          const bay = 1 - 0.35 * Math.exp(-Math.pow((x - W * 0.5) / (W * 0.28), 2));
+          mountainBack.push(Math.floor(horizonY - 18 - Math.max(0, (n1 + 18) * bay * 0.85)));
+          mountainMid.push(Math.floor(horizonY - 10 - Math.max(0, (n2 + 12) * bay * 0.75)));
+        }
+
+        // Silhouette harbor town buildings + pagoda
+        buildings = [];
+        hangingLanterns = [];
+        dockPosts = [];
+
+        const scale = Math.max(0.75, Math.min(1.25, W / 420));
+
+        // Central-right hero pagoda
+        const pagodaX = Math.floor(W * 0.69);
+        const pagodaW = Math.floor(38 * scale);
+        buildings.push({
+          type: 'pagoda',
+          x: pagodaX,
+          w: pagodaW,
+          tiers: 3,
+          tierH: Math.floor(15 * scale),
+          baseH: Math.floor(14 * scale),
+          windows: []
+        });
+
+        // Secondary left watchtower pagoda
+        const towerX = Math.floor(W * 0.14);
+        const towerW = Math.floor(26 * scale);
+        buildings.push({
+          type: 'pagoda',
+          x: towerX,
+          w: towerW,
+          tiers: 2,
+          tierH: Math.floor(13 * scale),
+          baseH: Math.floor(12 * scale),
+          windows: []
+        });
+
+        // Left & right harbor houses flanking the open water vista
+        const clusters = [
+          { start: -4, end: Math.floor(W * 0.41) },
+          { start: Math.floor(W * 0.57), end: W + 8 }
+        ];
+        for (const cl of clusters) {
+          let cursor = cl.start;
+          while (cursor < cl.end) {
+            const bw = Math.floor((18 + rand() * 22) * scale);
+            const bh = Math.floor((11 + rand() * 19) * scale);
+            const hasUpEave = rand() < 0.72;
+            const winCols = Math.max(1, Math.floor((bw - 6) / 6));
+            const winRows = Math.max(1, Math.floor((bh - 5) / 7));
+            const windows = [];
+            for (let r = 0; r < winRows; r++) {
+              for (let c = 0; c < winCols; c++) {
+                if (rand() < 0.62) {
+                  windows.push({
+                    ox: Math.floor(4 + c * 6),
+                    oy: Math.floor(4 + r * 7),
+                    w: 3,
+                    h: 4,
+                    phase: rand() * Math.PI * 2,
+                    warm: rand() < 0.8 ? '#ffbe55' : '#ff9142'
+                  });
+                }
+              }
+            }
+            buildings.push({
+              type: 'house',
+              x: cursor,
+              w: bw,
+              h: bh,
+              roofH: Math.floor((5 + rand() * 5) * scale),
+              upEave: hasUpEave,
+              windows
+            });
+            cursor += bw - Math.floor(2 + rand() * 4);
+          }
+        }
+
+        // Low mid-center pier pavilion silhouette so skyline connects naturally
+        const pavW = Math.floor(32 * scale);
+        const pavX = Math.floor(W * 0.46);
+        buildings.push({
+          type: 'pavilion',
+          x: pavX,
+          w: pavW,
+          h: Math.floor(9 * scale),
+          roofH: Math.floor(6 * scale)
+        });
+
+        // Wooden dock posts along the waterfront + hanging crimson lanterns
+        const postCount = Math.max(7, Math.floor(W / 38));
+        for (let i = 0; i < postCount; i++) {
+          const pxPos = Math.floor((i + 0.5) * (W / postCount) + (rand() - 0.5) * 8);
+          const tall = i % 2 === 0;
+          const postH = tall ? Math.floor(14 + rand() * 5) : Math.floor(6 + rand() * 4);
+          dockPosts.push({ x: pxPos, h: postH, tall });
+          if (tall && rand() < 0.85) {
+            hangingLanterns.push({
+              x: pxPos + (rand() < 0.5 ? -3 : 3),
+              y: horizonY - postH + 4,
+              postX: pxPos,
+              postTopY: horizonY - postH + 1,
+              phase: rand() * Math.PI * 2,
+              swaySpeed: 1.1 + rand() * 0.7
+            });
+          }
+        }
+
+        // Floating golden paper sky lanterns
+        skyLanterns = [];
+        const lanternCount = Math.max(18, Math.floor(W / 16));
+        for (let i = 0; i < lanternCount; i++) {
+          skyLanterns.push(makeLantern(true));
+        }
+
+        // Falling pixel snow
+        snow = [];
+        const snowCount = Math.max(38, Math.floor((W * H) / 1450));
+        for (let i = 0; i < snowCount; i++) {
+          snow.push({
+            x: rand() * W,
+            y: rand() * (horizonY + 8),
+            vy: 6 + rand() * 11,
+            vx: -3 + rand() * 2,
+            phase: rand() * Math.PI * 2,
+            big: rand() < 0.2
+          });
+        }
+
+        // Occasional drifting vermilion plum-blossom petals
+        petals = [];
+        const petalCount = Math.max(10, Math.floor(W / 34));
+        for (let i = 0; i < petalCount; i++) {
+          petals.push({
+            x: rand() * W,
+            y: rand() * horizonY,
+            vy: 5 + rand() * 7,
+            vx: -8 - rand() * 6,
+            phase: rand() * Math.PI * 2,
+            flipSpeed: 2.1 + rand() * 2.4,
+            color: rand() < 0.55 ? '#e84838' : rand() < 0.85 ? '#ff7c69' : '#ffb3a6'
+          });
+        }
+
+        drawSkyBuffer();
+      }
+
+      function makeLantern(randomY) {
+        const layerRoll = rand();
+        const layer = layerRoll < 0.42 ? 0 : layerRoll < 0.78 ? 1 : 2;
+        const speedBase = layer === 0 ? 4.2 : layer === 1 ? 7.0 : 10.5;
+        return {
+          x: rand() * W,
+          y: randomY ? rand() * (horizonY - 12) : horizonY - 4 - rand() * 8,
+          vy: speedBase + rand() * 2.8,
+          swayAmp: 3 + layer * 2.2 + rand() * 2,
+          swayFreq: 0.45 + rand() * 0.45,
+          phase: rand() * Math.PI * 2,
+          flickerPhase: rand() * Math.PI * 2,
+          layer
+        };
+      }
+
+      function launchFirework(targetX, targetY) {
+        const tx = targetX !== undefined ? Math.max(18, Math.min(W - 18, targetX)) : 28 + rand() * (W - 56);
+        const ty = targetY !== undefined
+          ? Math.max(18, Math.min(horizonY - 30, targetY))
+          : Math.max(20, horizonY * (0.14 + rand() * 0.34));
+        const startX = tx + (rand() - 0.5) * 18;
+        const palette = FIREWORK_PALETTES[Math.floor(rand() * FIREWORK_PALETTES.length)];
+        const secondary = FIREWORK_PALETTES[Math.floor(rand() * FIREWORK_PALETTES.length)];
+        rockets.push({
+          x: startX,
+          y: horizonY - 6,
+          tx,
+          ty,
+          speed: 105 + rand() * 35,
+          palette,
+          secondary,
+          trail: []
+        });
+      }
+
+      function burstFirework(x, y, palette, secondary) {
+        const rings = rand() < 0.55 ? 2 : 1;
+        const outerCount = 26 + Math.floor(rand() * 14);
+        for (let i = 0; i < outerCount; i++) {
+          const angle = (i / outerCount) * Math.PI * 2 + (rand() - 0.5) * 0.14;
+          const spd = 28 + rand() * 28;
+          sparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 0,
+            maxLife: 1.05 + rand() * 0.75,
+            palette,
+            size: rand() < 0.35 ? 2 : 1
+          });
+        }
+        if (rings === 2) {
+          const innerCount = 14 + Math.floor(rand() * 6);
+          for (let i = 0; i < innerCount; i++) {
+            const angle = (i / innerCount) * Math.PI * 2 + 0.12;
+            const spd = 14 + rand() * 14;
+            sparks.push({
+              x,
+              y,
+              vx: Math.cos(angle) * spd,
+              vy: Math.sin(angle) * spd,
+              life: 0,
+              maxLife: 0.78 + rand() * 0.45,
+              palette: secondary,
+              size: 1
+            });
+          }
+        }
+      }
+
+      function drawMoon(c) {
+        const cx = Math.floor(moon.x);
+        const cy = Math.floor(moon.y);
+        const r = moon.r;
+        const r2 = r * r;
+        const prev = c.fillStyle;
+
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            const d2 = dx * dx + dy * dy;
+            if (d2 > r2) continue;
+            const d = Math.sqrt(d2) / r;
+            let col = '#f6efd8';
+            if (d > 0.88 && dx > 0) col = '#c8d0df';
+            else if (d > 0.84) col = '#e2dec8';
+
+            // Subtle crescent-lit shading and craters
+            const lx = dx / r;
+            const ly = dy / r;
+            if (lx > 0.45 && ly > 0.12 && d > 0.6) col = '#d5d8de';
+            const c1 = Math.hypot(lx + 0.28, ly + 0.18);
+            const c2 = Math.hypot(lx - 0.18, ly - 0.24);
+            const c3 = Math.hypot(lx + 0.08, ly + 0.42);
+            const c4 = Math.hypot(lx - 0.36, ly + 0.16);
+            if (c1 < 0.23 || c2 < 0.19 || c3 < 0.14 || c4 < 0.12) {
+              col = '#cdd3de';
+            }
+            if (c1 < 0.13 || c2 < 0.10) {
+              col = '#bac3d4';
+            }
+
+            c.fillStyle = col;
+            c.fillRect(cx + dx, cy + dy, 1, 1);
+          }
+        }
+        c.fillStyle = prev;
+      }
+
+      function drawStars(c) {
+        const prev = c.fillStyle;
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const tw = Math.sin(timeSec * s.speed + s.phase);
+          if (tw < -0.55) continue;
+          c.fillStyle = tw > 0.45 ? '#fffdf5' : s.color;
+          c.fillRect(s.x, s.y, 1, 1);
+          if (s.big && tw > 0.68) {
+            c.fillStyle = '#92b0e8';
+            c.fillRect(s.x - 1, s.y, 1, 1);
+            c.fillRect(s.x + 1, s.y, 1, 1);
+            c.fillRect(s.x, s.y - 1, 1, 1);
+            c.fillRect(s.x, s.y + 1, 1, 1);
+          }
+        }
+        c.fillStyle = prev;
+      }
+
+      function drawFireworks(c) {
+        const prev = c.fillStyle;
+
+        // Ascending rockets
+        for (let i = 0; i < rockets.length; i++) {
+          const rk = rockets[i];
+          for (let j = 0; j < rk.trail.length; j++) {
+            const pt = rk.trail[j];
+            const ratio = j / Math.max(1, rk.trail.length);
+            c.fillStyle = ratio > 0.65 ? '#ffe7a8' : rk.palette.tail;
+            c.fillRect(Math.floor(pt.x), Math.floor(pt.y), 1, 1);
+          }
+          c.fillStyle = '#fff9eb';
+          c.fillRect(Math.floor(rk.x), Math.floor(rk.y), 1, 2);
+        }
+
+        // Burst sparks
+        for (let i = 0; i < sparks.length; i++) {
+          const sp = sparks[i];
+          const p = sp.life / sp.maxLife;
+          let col = sp.palette.core;
+          if (p > 0.72) col = sp.palette.tail;
+          else if (p > 0.34) col = sp.palette.main;
+          else if (p > 0.14) col = sp.palette.spark;
+
+          // Twinkle out near end of life
+          if (p > 0.65 && ((Math.floor(timeSec * 20) + i) & 1) === 0) continue;
+
+          c.fillStyle = col;
+          const sx = Math.floor(sp.x);
+          const sy = Math.floor(sp.y);
+          const sz = p < 0.35 ? sp.size : 1;
+          c.fillRect(sx, sy, sz, sz);
+        }
+
+        c.fillStyle = prev;
+      }
+
+      function drawSkyLanterns(c) {
+        const prev = c.fillStyle;
+        for (let i = 0; i < skyLanterns.length; i++) {
+          const l = skyLanterns[i];
+          const swayX = Math.sin(timeSec * l.swayFreq + l.phase) * l.swayAmp;
+          const lx = Math.floor(l.x + swayX);
+          const ly = Math.floor(l.y);
+          if (ly < -12 || ly > horizonY + 2) continue;
+
+          const flicker = Math.sin(timeSec * 6.5 + l.flickerPhase) > 0.25;
+
+          if (l.layer === 0) {
+            c.fillStyle = 'rgba(255, 190, 82, 0.24)';
+            c.fillRect(lx - 1, ly - 1, 3, 3);
+            c.fillStyle = flicker ? '#ffe08a' : '#f2ab42';
+            c.fillRect(lx, ly, 1, 2);
+          } else if (l.layer === 1) {
+            c.fillStyle = 'rgba(255, 180, 72, 0.2)';
+            c.fillRect(lx - 2, ly - 1, 6, 6);
+            c.fillStyle = '#cf6c22';
+            c.fillRect(lx, ly, 2, 1);
+            c.fillStyle = '#ffad42';
+            c.fillRect(lx - 1, ly + 1, 4, 2);
+            c.fillStyle = flicker ? '#fff4c2' : '#ffd166';
+            c.fillRect(lx, ly + 1, 2, 2);
+            c.fillStyle = '#e88a2e';
+            c.fillRect(lx, ly + 3, 2, 1);
+          } else {
+            c.fillStyle = 'rgba(255, 185, 76, 0.16)';
+            c.fillRect(lx - 3, ly - 2, 9, 9);
+            c.fillStyle = 'rgba(255, 209, 102, 0.24)';
+            c.fillRect(lx - 2, ly - 1, 7, 7);
+            // Tapered traditional sky lantern body
+            c.fillStyle = '#b54f1c';
+            c.fillRect(lx, ly, 3, 1);
+            c.fillStyle = '#f29530';
+            c.fillRect(lx - 1, ly + 1, 5, 4);
+            c.fillStyle = '#ffd166';
+            c.fillRect(lx, ly + 1, 3, 3);
+            c.fillStyle = flicker ? '#fff9d6' : '#ffe38f';
+            c.fillRect(lx + 1, ly + 2, 1, 2);
+            c.fillStyle = '#c45b20';
+            c.fillRect(lx, ly + 5, 3, 1);
+          }
+        }
+        c.fillStyle = prev;
+      }
+
+      function drawMountains(c) {
+        const prev = c.fillStyle;
+        c.fillStyle = '#111e40';
+        for (let x = 0; x < W; x++) {
+          const my = mountainBack[x];
+          c.fillRect(x, my, 1, horizonY - my);
+        }
+        c.fillStyle = '#0b1530';
+        for (let x = 0; x < W; x++) {
+          const my = mountainMid[x];
+          c.fillRect(x, my, 1, horizonY - my);
+        }
+        c.fillStyle = prev;
+      }
+
+      function drawCurvedRoof(c, x, w, topY, roofH, color, ridgeColor) {
+        const prev = c.fillStyle;
+        const cx = x + w * 0.5;
+        const over = Math.max(4, Math.floor(w * 0.16));
+
+        for (let r = 0; r < roofH; r++) {
+          const t = r / Math.max(1, roofH - 1);
+          const half = Math.floor((w * 0.24) + (w * 0.26 + over) * Math.pow(t, 0.8));
+          const left = Math.floor(cx - half);
+          const span = Math.max(2, half * 2);
+          c.fillStyle = r === 0 ? ridgeColor : color;
+          c.fillRect(left, topY + r, span, 1);
+        }
+
+        // Upturned Asian corner eaves
+        const eaveY = topY + roofH - 1;
+        const leftTip = Math.floor(cx - (w * 0.5 + over));
+        const rightTip = Math.floor(cx + (w * 0.5 + over));
+        c.fillStyle = color;
+        c.fillRect(leftTip, eaveY - 1, 2, 1);
+        c.fillRect(leftTip - 1, eaveY - 2, 2, 1);
+        c.fillRect(rightTip - 2, eaveY - 1, 2, 1);
+        c.fillRect(rightTip - 1, eaveY - 2, 2, 1);
+
+        // Subtle rim highlight under eaves
+        c.fillStyle = ridgeColor;
+        c.fillRect(leftTip - 1, eaveY - 3, 1, 1);
+        c.fillRect(rightTip, eaveY - 3, 1, 1);
+
+        c.fillStyle = prev;
+      }
+
+      function drawSkyline(c) {
+        const prev = c.fillStyle;
+        const sil = '#060a18';
+        const roof = '#080e22';
+        const ridge = '#18254a';
+
+        // Ground quay base
+        c.fillStyle = sil;
+        c.fillRect(0, horizonY - 3, W, 4);
+
+        for (let i = 0; i < buildings.length; i++) {
+          const b = buildings[i];
+          if (b.type === 'house') {
+            const by = horizonY - b.h;
+            c.fillStyle = sil;
+            c.fillRect(b.x, by, b.w, b.h);
+            drawCurvedRoof(c, b.x, b.w, by - b.roofH, b.roofH, roof, b.upEave ? ridge : roof);
+
+            for (let w = 0; w < b.windows.length; w++) {
+              const win = b.windows[w];
+              const pulse = Math.sin(timeSec * 1.4 + win.phase);
+              c.fillStyle = pulse > 0.35 ? '#ffe082' : win.warm;
+              c.fillRect(b.x + win.ox, by + win.oy, win.w, win.h);
+              // Tiny lattice crossbar
+              c.fillStyle = '#4f2814';
+              c.fillRect(b.x + win.ox + 1, by + win.oy, 1, win.h);
+            }
+          } else if (b.type === 'pavilion') {
+            const py = horizonY - b.h;
+            c.fillStyle = sil;
+            c.fillRect(b.x, py + b.h - 2, b.w, 3);
+            // Pillars
+            c.fillRect(b.x + 3, py, 2, b.h);
+            c.fillRect(b.x + b.w - 5, py, 2, b.h);
+            c.fillRect(b.x + Math.floor(b.w * 0.5) - 1, py, 2, b.h);
+            // Warm interior glow
+            c.fillStyle = 'rgba(255, 190, 92, 0.25)';
+            c.fillRect(b.x + 5, py + 2, b.w - 10, b.h - 4);
+            drawCurvedRoof(c, b.x - 2, b.w + 4, py - b.roofH, b.roofH, roof, ridge);
+          } else if (b.type === 'pagoda') {
+            const baseY = horizonY - b.baseH;
+            c.fillStyle = sil;
+            c.fillRect(b.x, baseY, b.w, b.baseH);
+            // Base doorway glow
+            const doorW = Math.max(4, Math.floor(b.w * 0.18));
+            const doorX = Math.floor(b.x + (b.w - doorW) * 0.5);
+            c.fillStyle = '#ffbe55';
+            c.fillRect(doorX, horizonY - 8, doorW, 6);
+            c.fillStyle = '#5c2810';
+            c.fillRect(doorX + Math.floor(doorW * 0.5), horizonY - 8, 1, 6);
+
+            let curY = baseY;
+            for (let t = 0; t < b.tiers; t++) {
+              const shrink = t * 0.17;
+              const tw = Math.floor(b.w * (1 - shrink));
+              const tx = Math.floor(b.x + (b.w - tw) * 0.5);
+              const th = Math.max(8, b.tierH - t * 2);
+              const roofH = Math.max(5, 7 - t);
+              drawCurvedRoof(c, tx - 2, tw + 4, curY - roofH + 2, roofH, roof, ridge);
+
+              const nextY = curY - th;
+              c.fillStyle = sil;
+              c.fillRect(tx + 2, nextY + 2, Math.max(6, tw - 4), Math.max(4, th - 2));
+
+              // Glowing tier lattice windows
+              const wCount = Math.max(1, Math.floor((tw - 10) / 7));
+              for (let wc = 0; wc < wCount; wc++) {
+                const wx = Math.floor(tx + 5 + wc * 7);
+                c.fillStyle = (wc + t) % 2 === 0 ? '#ffd166' : '#ffad42';
+                c.fillRect(wx, nextY + 4, 3, Math.max(3, Math.floor(th * 0.42)));
+              }
+              curY = nextY + 2;
+            }
+            // Top finial spire
+            const topW = Math.floor(b.w * (1 - (b.tiers - 1) * 0.17));
+            const topX = Math.floor(b.x + (b.w - topW) * 0.5);
+            drawCurvedRoof(c, topX - 1, topW + 2, curY - 6, 7, roof, ridge);
+            const spireX = Math.floor(b.x + b.w * 0.5);
+            c.fillStyle = '#253966';
+            c.fillRect(spireX, curY - 12, 1, 7);
+            c.fillStyle = '#ffd166';
+            c.fillRect(spireX, curY - 13, 1, 1);
+          }
+        }
+
+        // Wooden dock posts & beams
+        c.fillStyle = '#070b18';
+        for (let i = 0; i < dockPosts.length; i++) {
+          const p = dockPosts[i];
+          c.fillRect(p.x, horizonY - p.h, 2, p.h + 2);
+          if (p.tall) {
+            c.fillRect(p.x - 4, horizonY - p.h + 1, 10, 1);
+          }
+        }
+
+        // Crimson hanging paper lanterns with gentle sway
+        for (let i = 0; i < hangingLanterns.length; i++) {
+          const hl = hangingLanterns[i];
+          const sway = Math.round(Math.sin(timeSec * hl.swaySpeed + hl.phase) * 1.1);
+          const lx = hl.x + sway;
+          const ly = hl.y;
+
+          // Cord
+          c.fillStyle = '#2b1b1c';
+          c.fillRect(lx, hl.postTopY, 1, ly - hl.postTopY);
+
+          // Soft crimson-amber glow halo
+          c.fillStyle = 'rgba(232, 72, 56, 0.22)';
+          c.fillRect(lx - 2, ly - 1, 5, 6);
+          c.fillStyle = 'rgba(255, 190, 92, 0.2)';
+          c.fillRect(lx - 1, ly, 3, 4);
+
+          // Lantern body
+          c.fillStyle = '#e84838';
+          c.fillRect(lx - 1, ly, 3, 4);
+          c.fillStyle = '#ffd166';
+          c.fillRect(lx, ly + 1, 1, 2);
+          c.fillStyle = '#5e1410';
+          c.fillRect(lx, ly, 1, 1);
+          c.fillRect(lx, ly + 4, 1, 1);
+        }
+
+        c.fillStyle = prev;
+      }
+
+      function drawWaterReflections(c) {
+        const prev = c.fillStyle;
+        const waterH = H - horizonY;
+
+        // Crisp shoreline highlight seam
+        c.fillStyle = '#1b3161';
+        c.fillRect(0, horizonY, W, 1);
+
+        // Pale moon shimmer column
+        for (let dy = 2; dy < waterH - 2; dy += 2) {
+          const wt = dy / Math.max(1, waterH);
+          const spread = Math.floor(moon.r * (0.55 + wt * 0.65));
+          const wave = Math.sin(timeSec * 2.2 + dy * 0.45) * (1.8 + wt * 2.4);
+          const rx = Math.floor(moon.x + wave - spread * 0.5);
+          const rw = Math.max(3, Math.floor(spread * (0.65 + 0.35 * Math.sin(timeSec * 3.1 + dy * 0.7))));
+          c.fillStyle = dy < 16 ? '#9cb6e0' : dy < 36 ? '#5e7fb8' : '#35528a';
+          c.fillRect(rx, horizonY + dy, rw, 1);
+        }
+
+        // Warm harbor lantern & window reflections
+        for (let i = 0; i < hangingLanterns.length; i++) {
+          const hl = hangingLanterns[i];
+          const maxLen = Math.min(waterH - 4, 24);
+          for (let dy = 2; dy < maxLen; dy += 3) {
+            const wave = Math.round(Math.sin(timeSec * 2.8 + dy * 0.6 + hl.phase) * (1 + dy * 0.08));
+            const rw = dy < 10 ? 3 : 1;
+            c.fillStyle = dy < 9 ? 'rgba(232, 72, 56, 0.58)' : 'rgba(255, 175, 78, 0.28)';
+            c.fillRect(hl.x + wave - Math.floor(rw * 0.5), horizonY + dy, rw, 1);
+          }
+        }
+
+        // Floating golden sky lantern reflections
+        for (let i = 0; i < skyLanterns.length; i++) {
+          const l = skyLanterns[i];
+          if (l.layer === 0) continue;
+          const distAbove = horizonY - l.y;
+          if (distAbove < 0 || distAbove > horizonY * 0.9) continue;
+          const ry = horizonY + 2 + Math.floor(distAbove * 0.32);
+          if (ry >= H - 1) continue;
+          const swayX = Math.sin(timeSec * l.swayFreq + l.phase) * l.swayAmp;
+          const wave = Math.round(Math.sin(timeSec * 3.0 + ry * 0.55 + l.phase) * 1.5);
+          const rw = l.layer === 2 ? 3 : 2;
+          c.fillStyle = l.layer === 2 ? 'rgba(255, 209, 102, 0.42)' : 'rgba(255, 188, 84, 0.26)';
+          c.fillRect(Math.floor(l.x + swayX) + wave - 1, ry, rw, 1);
+        }
+
+        // Firework spark reflections
+        for (let i = 0; i < sparks.length; i++) {
+          const sp = sparks[i];
+          const p = sp.life / sp.maxLife;
+          if (p > 0.78) continue;
+          const distAbove = horizonY - sp.y;
+          if (distAbove < 0) continue;
+          const ry = horizonY + 2 + Math.floor(distAbove * 0.34);
+          if (ry >= H - 1) continue;
+          const wave = Math.round(Math.sin(timeSec * 5.0 + ry * 0.7) * 1.5);
+          c.fillStyle = p < 0.35 ? sp.palette.main : sp.palette.tail;
+          c.fillRect(Math.floor(sp.x) + wave, ry, 2, 1);
+        }
+
+        // Crisp ambient horizontal shimmer ripples
+        for (let dy = 3; dy < waterH; dy += 4) {
+          const rx = Math.floor(((dy * 73 + timeSec * 14) % (W + 40)) - 20);
+          const rw = 5 + ((dy * 13) % 10);
+          c.fillStyle = 'rgba(130, 168, 224, 0.14)';
+          c.fillRect(rx, horizonY + dy, rw, 1);
+        }
+
+        c.fillStyle = prev;
+      }
+
+      function drawSnowAndPetals(c) {
+        const prev = c.fillStyle;
+
+        // Crisp pixel snow
+        for (let i = 0; i < snow.length; i++) {
+          const fl = snow[i];
+          const sx = Math.floor(fl.x);
+          const sy = Math.floor(fl.y);
+          if (sy < 0 || sy >= H) continue;
+          c.fillStyle = fl.big ? '#eef5ff' : '#bfd4f5';
+          c.fillRect(sx, sy, fl.big ? 2 : 1, 1);
+        }
+
+        // Occasional drifting vermilion plum-blossom petals
+        for (let i = 0; i < petals.length; i++) {
+          const pt = petals[i];
+          const pxPos = Math.floor(pt.x);
+          const pyPos = Math.floor(pt.y);
+          if (pyPos < 0 || pyPos >= H) continue;
+          const flip = Math.sin(timeSec * pt.flipSpeed + pt.phase) > 0;
+          c.fillStyle = pt.color;
+          if (flip) {
+            c.fillRect(pxPos, pyPos, 2, 1);
+            c.fillRect(pxPos + 1, pyPos + 1, 1, 1);
+          } else {
+            c.fillRect(pxPos, pyPos, 1, 2);
+            c.fillRect(pxPos + 1, pyPos, 1, 1);
+          }
+        }
+
+        c.fillStyle = prev;
+      }
+
+      function update(dt) {
+        timeSec += dt;
+
+        // Periodic automatic fireworks
+        if (timeSec >= nextFireworkAt) {
+          launchFirework();
+          nextFireworkAt = timeSec + 2.4 + rand() * 3.1;
+        }
+
+        // Sky lanterns
+        for (let i = 0; i < skyLanterns.length; i++) {
+          const l = skyLanterns[i];
+          l.y -= l.vy * dt;
+          if (l.y < -10) {
+            skyLanterns[i] = makeLantern(false);
+          }
+        }
+
+        // Rockets
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const rk = rockets[i];
+          rk.trail.push({ x: rk.x, y: rk.y });
+          if (rk.trail.length > 9) rk.trail.shift();
+
+          const dx = rk.tx - rk.x;
+          const dy = rk.ty - rk.y;
+          const dist = Math.hypot(dx, dy);
+          const step = rk.speed * dt;
+          if (dist <= step + 2) {
+            burstFirework(rk.tx, rk.ty, rk.palette, rk.secondary);
+            rockets.splice(i, 1);
+          } else {
+            rk.x += (dx / dist) * step;
+            rk.y += (dy / dist) * step;
+          }
+        }
+
+        // Sparks
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.life += dt;
+          if (sp.life >= sp.maxLife) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          const drag = Math.pow(0.28, dt);
+          sp.vx *= drag;
+          sp.vy = sp.vy * drag + 22 * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+        }
+
+        // Snow
+        for (let i = 0; i < snow.length; i++) {
+          const fl = snow[i];
+          fl.y += fl.vy * dt;
+          fl.x += (fl.vx + Math.sin(timeSec * 0.9 + fl.phase) * 3.5) * dt;
+          if (fl.y > horizonY + 12) {
+            fl.y = -2;
+            fl.x = rand() * W;
+          }
+          if (fl.x < -2) fl.x = W + 1;
+          if (fl.x > W + 2) fl.x = -1;
+        }
+
+        // Plum-blossom petals
+        for (let i = 0; i < petals.length; i++) {
+          const pt = petals[i];
+          pt.y += pt.vy * dt;
+          pt.x += (pt.vx + Math.sin(timeSec * 1.4 + pt.phase) * 5.0) * dt;
+          if (pt.y > horizonY + 6 || pt.x < -4) {
+            pt.y = rand() < 0.5 ? -3 : rand() * (horizonY * 0.6);
+            pt.x = rand() < 0.5 ? rand() * W : W + 3;
+          }
+        }
+      }
+
+      function drawFrame(dt) {
+        if (dt > 0) update(dt);
+
+        if (skyBuffer) {
+          ctx.drawImage(skyBuffer, 0, 0);
+        } else {
+          pRect(ctx, 0, 0, W, H, '#050a1e');
+        }
+
+        drawStars(ctx);
+        drawMoon(ctx);
+        drawFireworks(ctx);
+        drawMountains(ctx);
+        drawSkyLanterns(ctx);
+        drawSkyline(ctx);
+        drawWaterReflections(ctx);
+        drawSnowAndPetals(ctx);
+      }
+
+      function resize() {
+        px = window.innerWidth < 768 ? 2 : 3;
+        W = Math.max(120, Math.ceil(window.innerWidth / px));
+        H = Math.max(90, Math.ceil(window.innerHeight / px));
+        canvas.width = W;
+        canvas.height = H;
+        ctx.imageSmoothingEnabled = false;
+        generateWorld();
+        drawFrame(0);
+      }
+
+      function tick(now) {
+        if (!lastT) {
+          lastT = now;
+          drawFrame(0);
+        }
+        const delta = Math.min(200, now - lastT);
+        lastT = now;
+        accumulator += delta;
+
+        if (accumulator >= FRAME_MS) {
+          const stepDt = Math.min(0.1, accumulator / 1000);
+          accumulator %= FRAME_MS;
+          drawFrame(stepDt);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * W;
+        const y = ((e.clientY - rect.top) / rect.height) * H;
+        if (y < horizonY - 8) {
+          launchFirework(x, y);
+        } else {
+          launchFirework(x, horizonY * (0.2 + Math.random() * 0.28));
+        }
+      });
+
+      window.addEventListener('resize', resize);
+
+      resize();
+      // Start with one opening firework shortly after load
+      launchFirework(W * 0.52, horizonY * 0.28);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

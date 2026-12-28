@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 — Midnight Shrine &amp; Spirit Butterflies</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #040612;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #eef0fa;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .pfp-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 20;
+    padding: 8px 13px;
+    font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    letter-spacing: 0.04em;
+    color: #f4e6d8;
+    background: rgba(12, 17, 42, 0.68);
+    border: 1px solid rgba(255, 179, 71, 0.35);
+    border-radius: 8px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  }
+  .pfp-toggle:hover {
+    background: rgba(24, 30, 66, 0.82);
+    border-color: rgba(255, 196, 107, 0.72);
+  }
+  .pfp-toggle:active {
+    transform: translateY(1px);
+  }
+  .pfp-card {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.96);
+    z-index: 15;
+    width: min(320px, 88vw);
+    padding: 28px 24px 24px;
+    text-align: center;
+    background: rgba(9, 13, 32, 0.56);
+    border: 1px solid rgba(255, 166, 86, 0.28);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.52), 0 0 32px rgba(196, 56, 44, 0.12);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .pfp-card.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .pfp-ring {
+    width: 112px;
+    height: 112px;
+    margin: 0 auto 16px;
+    padding: 4px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(255, 208, 102, 0.8), rgba(196, 56, 44, 0.75));
+    box-shadow: 0 0 26px rgba(255, 150, 60, 0.28);
+  }
+  .pfp-ring img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: block;
+    object-fit: cover;
+    background: #0c112a;
+  }
+  .pfp-name {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #f8efe6;
+    margin-bottom: 6px;
+  }
+  .pfp-sub {
+    font-size: 12px;
+    color: rgba(232, 214, 198, 0.78);
+    letter-spacing: 0.02em;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Midnight shrine and spirit butterflies pixel art background"></canvas>
+
+<button type="button" class="pfp-toggle" id="pfpToggle" aria-pressed="false">Preview PFP</button>
+
+<div class="pfp-card" id="pfpCard" role="dialog" aria-label="Profile picture preview" aria-hidden="true">
+  <div class="pfp-ring">
+    <img src="https://avatars.githubusercontent.com/u/187351941?s=160" alt="frogscooper avatar" width="160" height="160">
+  </div>
+  <div class="pfp-name">frogscooper</div>
+  <div class="pfp-sub">midnight shrine &middot; spirit butterflies</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+
+  const pfpToggle = document.getElementById('pfpToggle');
+  const pfpCard = document.getElementById('pfpCard');
+  pfpToggle.addEventListener('click', () => {
+    const open = pfpCard.classList.toggle('open');
+    pfpToggle.textContent = open ? 'Hide PFP' : 'Preview PFP';
+    pfpToggle.setAttribute('aria-pressed', String(open));
+    pfpCard.setAttribute('aria-hidden', String(!open));
+  });
+
+  // 4x4 Bayer ordered dithering matrix (values 0..15)
+  const BAYER4 = [
+    [ 0,  8,  2, 10],
+    [12,  4, 14,  6],
+    [ 3, 11,  1,  9],
+    [15,  7, 13,  5]
+  ];
+  const bayer = (x, y) => (BAYER4[(y & 3)][(x & 3)] + 0.5) / 16;
+
+  // Deterministic PRNG for layout stability across redraws
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Offscreen static backdrop layer so each animated frame stays crisp and cheap
+  const staticCanvas = document.createElement('canvas');
+  const staticCtx = staticCanvas.getContext('2d', { alpha: false });
+  staticCtx.imageSmoothingEnabled = false;
+
+  const FRAME_MS = 50; // ~20 fps cap
+  let PX = 3;
+  let W = 0;
+  let H = 0;
+  let lastT = 0;
+  let elapsed = 0;
+
+  let stars = [];
+  let snowFar = [];
+  let snowNear = [];
+  let butterflies = [];
+  let embers = [];
+  let trails = [];
+  let mistBands = [];
+  let layout = {};
+
+  function pRect(c, x, y, w, h, color) {
+    c.fillStyle = color;
+    c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function snowHeightAt(x, seedOffset) {
+    const t = x / Math.max(1, W);
+    const wave =
+      Math.sin(t * Math.PI * 1.45 + 0.6) * H * 0.022 +
+      Math.sin(t * Math.PI * 3.1 + 2.1 + seedOffset) * H * 0.009 +
+      Math.cos(t * Math.PI * 6.5 + 0.4) * H * 0.004;
+    // Slightly higher bank on left and right sides so center breathes
+    const bowl = Math.pow((t - 0.48) * 1.9, 2) * H * 0.028;
+    return Math.round(H * 0.78 - wave - bowl);
+  }
+
+  function farMountainAt(x) {
+    const t = x / Math.max(1, W);
+    const peak1 = Math.exp(-Math.pow((t - 0.14) / 0.18, 2)) * H * 0.24;
+    const peak2 = Math.exp(-Math.pow((t - 0.44) / 0.21, 2)) * H * 0.16;
+    const peak3 = Math.exp(-Math.pow((t - 0.79) / 0.22, 2)) * H * 0.30;
+    const peak4 = Math.exp(-Math.pow((t - 0.96) / 0.12, 2)) * H * 0.20;
+    const ridge = Math.sin(t * 27.0) * H * 0.009 + Math.cos(t * 53.0) * H * 0.005;
+    return Math.round(H * 0.71 - Math.max(peak1, peak2, peak3, peak4) - ridge);
+  }
+
+  function midHillAt(x) {
+    const t = x / Math.max(1, W);
+    const h1 = Math.exp(-Math.pow((t - 0.08) / 0.22, 2)) * H * 0.11;
+    const h2 = Math.exp(-Math.pow((t - 0.80) / 0.28, 2)) * H * 0.13;
+    const gentle = Math.sin(t * 9.0 + 1.2) * H * 0.015;
+    return Math.round(H * 0.745 - Math.max(h1, h2) - gentle);
+  }
+
+  function drawSkyAndMoon(c) {
+    const skyColors = ['#040612', '#0c112a', '#171f42', '#27315c'];
+    const skyEnd = Math.ceil(H * 0.79);
+    for (let y = 0; y < skyEnd; y++) {
+      const f = (y / skyEnd) * (skyColors.length - 1);
+      const i = Math.min(skyColors.length - 2, Math.floor(f));
+      const frac = f - i;
+      for (let x = 0; x < W; x++) {
+        c.fillStyle = frac > bayer(x, y) ? skyColors[i + 1] : skyColors[i];
+        c.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // Full moon upper-left with Bayer-dithered misty halo
+    const mx = layout.moonX;
+    const my = layout.moonY;
+    const mr = layout.moonR;
+    const haloOuter = Math.round(mr * 3.8);
+    for (let y = Math.max(0, my - haloOuter); y < Math.min(skyEnd, my + haloOuter); y++) {
+      for (let x = Math.max(0, mx - haloOuter); x < Math.min(W, mx + haloOuter); x++) {
+        const d = Math.hypot(x - mx, y - my);
+        if (d <= mr) continue;
+        if (d < mr * 1.45) {
+          const a = 1 - (d - mr) / (mr * 0.45);
+          if (a * 0.65 > bayer(x, y)) {
+            c.fillStyle = '#5c6a98';
+            c.fillRect(x, y, 1, 1);
+          }
+        } else if (d < mr * 2.5) {
+          const a = 1 - (d - mr * 1.45) / (mr * 1.05);
+          if (a * 0.42 > bayer(x, y)) {
+            c.fillStyle = '#333f6e';
+            c.fillRect(x, y, 1, 1);
+          }
+        } else if (d < haloOuter) {
+          const a = 1 - (d - mr * 2.5) / (haloOuter - mr * 2.5);
+          if (a * 0.24 > bayer(x, y)) {
+            c.fillStyle = '#1f284f';
+            c.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    }
+
+    // Moon disc + gentle craters
+    for (let y = my - mr; y <= my + mr; y++) {
+      for (let x = mx - mr; x <= mx + mr; x++) {
+        const d = Math.hypot(x - mx, y - my);
+        if (d <= mr) {
+          const shade = (x - mx) * 0.04 + (y - my) * 0.06;
+          if (d > mr - 1.1 && shade > 0.2) {
+            c.fillStyle = '#bfcbe8';
+          } else if (shade > 0.45) {
+            c.fillStyle = '#d3dcf2';
+          } else {
+            c.fillStyle = '#ecf0fb';
+          }
+          c.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    const rng = mulberry32(101);
+    for (let i = 0; i < 6; i++) {
+      const cx = mx + Math.round((rng() - 0.5) * mr * 1.15);
+      const cy = my + Math.round((rng() - 0.5) * mr * 1.1);
+      if (Math.hypot(cx - mx, cy - my) < mr - 2) {
+        c.fillStyle = i % 2 === 0 ? '#c9d4ec' : '#bcc8e4';
+        c.fillRect(cx, cy, 2, 1);
+        if (rng() > 0.4) c.fillRect(cx, cy + 1, 1, 1);
+      }
+    }
+  }
+
+  function drawMountains(c) {
+    // Far snowy mountain range
+    for (let x = 0; x < W; x++) {
+      const top = farMountainAt(x);
+      const snowBand = 7 + ((Math.sin(x * 0.13) * 3) | 0);
+      for (let y = top; y < H; y++) {
+        const dy = y - top;
+        if (dy < 2) {
+          c.fillStyle = '#6d7fa8';
+        } else if (dy < snowBand) {
+          const f = 1 - dy / snowBand;
+          c.fillStyle = f * 0.72 > bayer(x, y) ? '#4f5f8c' : '#263055';
+        } else if (dy < snowBand + 14) {
+          c.fillStyle = (1 - (dy - snowBand) / 14) * 0.4 > bayer(x, y) ? '#1e274a' : '#121833';
+        } else {
+          c.fillStyle = '#10162f';
+        }
+        c.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // Mid misty snowy hills
+    for (let x = 0; x < W; x++) {
+      const top = midHillAt(x);
+      for (let y = top; y < H; y++) {
+        const dy = y - top;
+        if (dy < 2) {
+          c.fillStyle = '#4e5d86';
+        } else if (dy < 8) {
+          c.fillStyle = (1 - dy / 8) * 0.6 > bayer(x, y) ? '#2f3a61' : '#181f3d';
+        } else {
+          c.fillStyle = '#141a35';
+        }
+        c.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // Subtle dark shrine pines flanking the right hill and far left
+    const pineSeeds = [0.05, 0.09, 0.14, 0.62, 0.66, 0.84, 0.88, 0.93];
+    for (let i = 0; i < pineSeeds.length; i++) {
+      const px = Math.round(pineSeeds[i] * W);
+      const baseY = midHillAt(px) + 5;
+      const ph = Math.round(H * (0.065 + (i % 3) * 0.02));
+      for (let row = 0; row < ph; row++) {
+        const f = row / ph;
+        const half = Math.max(1, Math.round(f * ph * 0.34) - ((row % 5 === 0) ? 1 : 0));
+        c.fillStyle = '#0e1326';
+        c.fillRect(px - half, baseY - ph + row, half * 2 + 1, 1);
+        if (row % 5 === 1 && row < ph - 3) {
+          c.fillStyle = '#5a6b96';
+          c.fillRect(px - half + 1, baseY - ph + row, Math.max(1, Math.round(half * 0.6)), 1);
+        }
+      }
+    }
+  }
+
+  function drawSnowbank(c) {
+    for (let x = 0; x < W; x++) {
+      const top = snowHeightAt(x, 0);
+      const subTop = snowHeightAt(x, 1.4) + 5;
+      for (let y = top; y < H; y++) {
+        const dy = y - top;
+        if (dy < 2) {
+          c.fillStyle = '#8d9ec4';
+        } else if (dy < 6) {
+          c.fillStyle = (1 - dy / 6) * 0.7 > bayer(x, y) ? '#7384ac' : '#4a577d';
+        } else if (y < subTop) {
+          c.fillStyle = '#384369';
+        } else if (y < subTop + 16) {
+          const f = 1 - (y - subTop) / 16;
+          c.fillStyle = f * 0.55 > bayer(x, y) ? '#2f395c' : '#202744';
+        } else {
+          c.fillStyle = '#171d36';
+        }
+        c.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // Subtle stepping stones leading toward the torii
+    const gateX = layout.toriiX;
+    for (let i = 0; i < 4; i++) {
+      const sx = Math.round(gateX - 18 + i * 7);
+      const sy = snowHeightAt(sx, 0) + 12 - i * 2;
+      const sw = 9 - i;
+      pRect(c, sx - sw / 2, sy, sw, 2, '#2b324f');
+      pRect(c, sx - sw / 2 + 1, sy, sw - 2, 1, '#444f75');
+    }
+  }
+
+  function drawTorii(c) {
+    const cx = layout.toriiX;
+    const baseY = layout.toriiBaseY;
+    const s = layout.toriiScale; // pixel multiplier
+
+    const colOffset = Math.round(18 * s);
+    const colW = Math.max(3, Math.round(4.5 * s));
+    const colH = Math.round(42 * s);
+    const topY = baseY - colH;
+
+    const VERMILION = '#c4382c';
+    const VERM_DARK = '#8c221a';
+    const VERM_LIT = '#df533f';
+    const CHARCOAL = '#1d1c26';
+    const CHAR_MID = '#2c2b3a';
+    const SNOW = '#c4d2ee';
+    const SNOW_HI = '#dce6fa';
+
+    // Dark stone bases (nemaki)
+    [-colOffset, colOffset].forEach((off) => {
+      const lx = cx + off - Math.floor(colW / 2);
+      pRect(c, lx - 1, baseY - Math.round(5 * s), colW + 2, Math.round(5 * s), '#1e1d28');
+      pRect(c, lx - 1, baseY - Math.round(5 * s), colW + 2, 1, '#393b52');
+    });
+
+    // Main pillars (hashira)
+    [-colOffset, colOffset].forEach((off, idx) => {
+      const lx = cx + off - Math.floor(colW / 2);
+      pRect(c, lx, topY + Math.round(4 * s), colW, colH - Math.round(9 * s), VERMILION);
+      // Right-facing shadow / lantern-side highlight
+      pRect(c, lx + colW - 1, topY + Math.round(4 * s), 1, colH - Math.round(9 * s), VERM_DARK);
+      if (idx === 0) {
+        pRect(c, lx, topY + Math.round(4 * s), 1, colH - Math.round(9 * s), VERM_LIT);
+      }
+      // Subtle warm glow kiss near ground from nearby lantern
+      pRect(c, lx, baseY - Math.round(11 * s), 1, Math.round(6 * s), '#e97343');
+    });
+
+    // Lower crossbeam (nuki)
+    const nukiY = topY + Math.round(11 * s);
+    const nukiHalf = colOffset + Math.round(8 * s);
+    const nukiH = Math.max(2, Math.round(3.5 * s));
+    pRect(c, cx - nukiHalf, nukiY, nukiHalf * 2, nukiH, VERMILION);
+    pRect(c, cx - nukiHalf, nukiY + nukiH - 1, nukiHalf * 2, 1, VERM_DARK);
+    // Snow dusting on nuki
+    pRect(c, cx - nukiHalf + 1, nukiY - 1, nukiHalf * 2 - 2, 1, SNOW);
+
+    // Center tie-block / plaque (gakuzuka)
+    const plaqueW = Math.max(4, Math.round(5 * s));
+    const plaqueH = Math.round(6.5 * s);
+    pRect(c, cx - Math.floor(plaqueW / 2), topY + Math.round(4.5 * s), plaqueW, plaqueH, CHARCOAL);
+    pRect(c, cx - Math.floor(plaqueW / 2) + 1, topY + Math.round(5.5 * s), Math.max(1, plaqueW - 2), plaqueH - 2, '#2a2430');
+    // Subtle gold crest dot on plaque
+    pRect(c, cx, topY + Math.round(7.5 * s), 1, Math.max(1, Math.round(2 * s)), '#e6b152');
+
+    // Upper vermilion beam (shimagi)
+    const shimagiHalf = colOffset + Math.round(12 * s);
+    const shimagiH = Math.max(2, Math.round(3 * s));
+    pRect(c, cx - shimagiHalf, topY + Math.round(2 * s), shimagiHalf * 2, shimagiH, VERMILION);
+    pRect(c, cx - shimagiHalf, topY + Math.round(2 * s) + shimagiH - 1, shimagiHalf * 2, 1, VERM_DARK);
+
+    // Dark charcoal upturned roof beam (kasagi)
+    const kasagiHalf = colOffset + Math.round(15 * s);
+    const kasagiH = Math.max(2, Math.round(3.2 * s));
+    for (let dx = -kasagiHalf; dx <= kasagiHalf; dx++) {
+      const adx = Math.abs(dx) / kasagiHalf;
+      const curve = Math.floor(Math.pow(adx, 3) * 3.5 * s);
+      const ky = topY - curve;
+      pRect(c, cx + dx, ky, 1, kasagiH, CHARCOAL);
+      pRect(c, cx + dx, ky + 1, 1, 1, CHAR_MID);
+      // Snow cap clinging along kasagi
+      const snowThick = adx > 0.85 ? 1 : 2;
+      pRect(c, cx + dx, ky - snowThick, 1, snowThick, SNOW);
+      if (adx < 0.72) {
+        pRect(c, cx + dx, ky - snowThick, 1, 1, SNOW_HI);
+      }
+    }
+  }
+
+  function drawStoneLanternStatic(c, lantern) {
+    const x = lantern.x;
+    const baseY = lantern.y;
+    const s = lantern.scale;
+    const stDark = '#292d42';
+    const stMid = '#414761';
+    const stHi = '#5b6384';
+    const snow = '#cfdcf5';
+
+    // Base plinth
+    const bw = Math.round(7 * s);
+    pRect(c, x - Math.floor(bw / 2), baseY - Math.round(2 * s), bw, Math.round(2 * s), stDark);
+    pRect(c, x - Math.floor(bw / 2), baseY - Math.round(2 * s), bw, 1, stMid);
+
+    // Pedestal shaft
+    const pw = Math.max(2, Math.round(3 * s));
+    const ph = Math.round(7 * s);
+    pRect(c, x - Math.floor(pw / 2), baseY - Math.round(2 * s) - ph, pw, ph, stMid);
+    pRect(c, x - Math.floor(pw / 2) + pw - 1, baseY - Math.round(2 * s) - ph, 1, ph, stDark);
+
+    // Middle platform (chudai)
+    const cw = Math.round(7 * s);
+    const cy = baseY - Math.round(2 * s) - ph - Math.round(2 * s);
+    pRect(c, x - Math.floor(cw / 2), cy, cw, Math.round(2 * s), stMid);
+    pRect(c, x - Math.floor(cw / 2), cy, cw, 1, stHi);
+
+    // Firebox frame (hibukuro)
+    const fw = Math.round(5 * s);
+    const fh = Math.round(4 * s);
+    const fy = cy - fh;
+    pRect(c, x - Math.floor(fw / 2), fy, fw, fh, stDark);
+    lantern.coreX = x;
+    lantern.coreY = fy + Math.floor(fh / 2);
+    lantern.coreW = Math.max(2, fw - 2);
+    lantern.coreH = Math.max(2, fh - 1);
+
+    // Curved pagoda roof (kasa)
+    const rw = Math.round(10 * s);
+    const ry = fy - Math.round(2 * s);
+    pRect(c, x - Math.floor(rw / 2), ry + 1, rw, Math.max(2, Math.round(2 * s)), stDark);
+    pRect(c, x - Math.floor(rw / 2) + 1, ry, rw - 2, 1, stMid);
+    // Finial jewel (hoju)
+    pRect(c, x - 1, ry - 2, 2, 2, stMid);
+    // Snow dusting on roof
+    pRect(c, x - Math.floor(rw / 2) + 1, ry - 1, rw - 2, 1, snow);
+    pRect(c, x - Math.floor(rw / 2) + 3, ry - 2, Math.max(2, rw - 6), 1, snow);
+  }
+
+  function buildScene() {
+    PX = window.innerWidth < 680 ? 2 : 3;
+    W = Math.ceil(window.innerWidth / PX);
+    H = Math.ceil(window.innerHeight / PX);
+
+    canvas.width = W;
+    canvas.height = H;
+    staticCanvas.width = W;
+    staticCanvas.height = H;
+
+    const toriiScale = Math.max(1.3, Math.min(2.6, Math.min(W, H) / 140));
+    const toriiX = Math.round(W * 0.74);
+    const toriiBaseY = snowHeightAt(toriiX, 0) + Math.round(3 * toriiScale);
+
+    const lanternRightX = Math.round(toriiX - 28 * toriiScale);
+    const lanternLeftX = Math.round(W * 0.16);
+
+    layout = {
+      moonX: Math.round(W * 0.17),
+      moonY: Math.round(H * 0.21),
+      moonR: Math.max(10, Math.round(Math.min(W, H) * 0.068)),
+      toriiX,
+      toriiBaseY,
+      toriiScale,
+      lanterns: [
+        {
+          x: lanternRightX,
+          y: snowHeightAt(lanternRightX, 0) + 4,
+          scale: Math.max(1.0, Math.min(1.65, toriiScale * 0.68)),
+          phase: 0.4,
+          poolR: Math.round(32 * toriiScale * 0.75)
+        },
+        {
+          x: lanternLeftX,
+          y: snowHeightAt(lanternLeftX, 0) + 5,
+          scale: Math.max(0.95, Math.min(1.5, toriiScale * 0.6)),
+          phase: 2.3,
+          poolR: Math.round(28 * toriiScale * 0.7)
+        }
+      ]
+    };
+
+    // Draw static layers once
+    drawSkyAndMoon(staticCtx);
+    drawMountains(staticCtx);
+    drawSnowbank(staticCtx);
+    drawTorii(staticCtx);
+    for (let i = 0; i < layout.lanterns.length; i++) {
+      drawStoneLanternStatic(staticCtx, layout.lanterns[i]);
+    }
+
+    // Seed animated entities deterministically
+    const rng = mulberry32(404);
+
+    stars = [];
+    const starCount = Math.max(24, Math.min(72, Math.floor((W * H) / 1400)));
+    for (let i = 0; i < starCount; i++) {
+      const sx = Math.floor(rng() * W);
+      const sy = Math.floor(rng() * H * 0.56);
+      if (Math.hypot(sx - layout.moonX, sy - layout.moonY) < layout.moonR * 1.9) continue;
+      stars.push({
+        x: sx,
+        y: sy,
+        phase: rng() * Math.PI * 2,
+        speed: 0.001 + rng() * 0.0022,
+        bright: rng() > 0.68
+      });
+    }
+
+    snowFar = [];
+    snowNear = [];
+    const farCount = Math.max(36, Math.floor(W * 0.16));
+    const nearCount = Math.max(22, Math.floor(W * 0.095));
+    for (let i = 0; i < farCount; i++) {
+      snowFar.push({
+        x: rng() * W,
+        y: rng() * H,
+        vy: 0.16 + rng() * 0.14,
+        vx: -0.05 + rng() * 0.08,
+        phase: rng() * Math.PI * 2
+      });
+    }
+    for (let i = 0; i < nearCount; i++) {
+      snowNear.push({
+        x: rng() * W,
+        y: rng() * H,
+        vy: 0.34 + rng() * 0.24,
+        vx: -0.10 + rng() * 0.10,
+        phase: rng() * Math.PI * 2,
+        wide: rng() > 0.62
+      });
+    }
+
+    // Spirit butterflies (keep center mostly quiet; drift across shrine & edges)
+    butterflies = [];
+    const bCount = Math.max(7, Math.min(13, Math.floor(W / 44)));
+    for (let i = 0; i < bCount; i++) {
+      const nearShrine = i % 3 !== 0;
+      const baseX = nearShrine
+        ? W * (0.58 + rng() * 0.34)
+        : W * (0.08 + rng() * 0.34);
+      const baseY = H * (0.28 + rng() * 0.44);
+      butterflies.push({
+        baseX,
+        baseY,
+        ampX: 14 + rng() * 26,
+        ampY: 8 + rng() * 16,
+        speedX: 0.00028 + rng() * 0.00032,
+        speedY: 0.00046 + rng() * 0.0004,
+        phase: rng() * Math.PI * 2,
+        flapMs: 140 + Math.floor(rng() * 80),
+        tint: i % 3 // 0: amber-crimson, 1: gold-amber, 2: bright crimson-gold
+      });
+    }
+
+    // Rising lantern embers
+    embers = [];
+    for (let i = 0; i < 18; i++) {
+      const l = layout.lanterns[i % layout.lanterns.length];
+      embers.push({
+        lanternIdx: i % layout.lanterns.length,
+        x: l.coreX + (rng() - 0.5) * 4,
+        y: l.coreY - rng() * H * 0.35,
+        vy: 0.18 + rng() * 0.22,
+        phase: rng() * Math.PI * 2,
+        life: rng()
+      });
+    }
+
+    trails = [];
+
+    // Subtle ground mist bands
+    mistBands = [];
+    for (let i = 0; i < 5; i++) {
+      mistBands.push({
+        y: Math.round(H * (0.67 + i * 0.03)),
+        speed: (0.003 + i * 0.0012) * (i % 2 === 0 ? 1 : -0.7),
+        phase: rng() * Math.PI * 2,
+        thick: 3 + (i % 2)
+      });
+    }
+  }
+
+  function drawStars(c, t) {
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const pulse = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
+      if (pulse < 0.22) continue;
+      c.fillStyle = s.bright && pulse > 0.72 ? '#e8eefc' : (pulse > 0.5 ? '#8e9dc7' : '#4d5b8a');
+      c.fillRect(s.x, s.y, 1, 1);
+    }
+  }
+
+  function drawMist(c, t) {
+    for (let i = 0; i < mistBands.length; i++) {
+      const m = mistBands[i];
+      const shift = t * m.speed;
+      for (let x = 0; x < W; x++) {
+        const wave = Math.sin((x + shift) * 0.032 + m.phase) * 0.5 + 0.5;
+        const wave2 = Math.cos((x - shift * 0.6) * 0.017 + m.phase * 1.7) * 0.5 + 0.5;
+        const density = wave * wave2 * 0.52;
+        if (density < 0.08) continue;
+        for (let dy = 0; dy < m.thick; dy++) {
+          const y = m.y + dy;
+          if (density * (1 - dy / (m.thick + 1)) > bayer(x, y)) {
+            c.fillStyle = 'rgba(130, 148, 198, 0.14)';
+            c.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    }
+  }
+
+  function drawLanternGlows(c, t) {
+    for (let i = 0; i < layout.lanterns.length; i++) {
+      const l = layout.lanterns[i];
+      const flicker = 0.88 + 0.12 * Math.sin(t * 0.008 + l.phase) * Math.sin(t * 0.019 + l.phase * 1.3);
+
+      // Soft amber Bayer-dithered pool on snowbank
+      const rx = Math.round(l.poolR * 1.35 * flicker);
+      const ry = Math.round(l.poolR * 0.42 * flicker);
+      const poolY = l.y + 1;
+      for (let y = Math.max(0, poolY - ry); y < Math.min(H, poolY + ry); y++) {
+        const snowTop = snowHeightAt(l.x, 0);
+        if (y < snowTop - 1) continue;
+        for (let x = Math.max(0, l.x - rx); x < Math.min(W, l.x + rx); x++) {
+          const nx = (x - l.x) / rx;
+          const ny = (y - poolY) / ry;
+          const d = Math.hypot(nx, ny);
+          if (d >= 1) continue;
+          const intensity = (1 - d) * flicker;
+          const threshold = bayer(x, y);
+          if (intensity > 0.58 && intensity > threshold) {
+            c.fillStyle = 'rgba(255, 192, 92, 0.34)';
+            c.fillRect(x, y, 1, 1);
+          } else if (intensity * 0.85 > threshold) {
+            c.fillStyle = 'rgba(232, 128, 44, 0.22)';
+            c.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+
+      // Warm radial halo around the lantern firebox
+      const hr = Math.round(14 * l.scale * flicker);
+      for (let y = Math.max(0, l.coreY - hr); y < Math.min(H, l.coreY + hr); y++) {
+        for (let x = Math.max(0, l.coreX - hr); x < Math.min(W, l.coreX + hr); x++) {
+          const d = Math.hypot(x - l.coreX, y - l.coreY) / hr;
+          if (d >= 1) continue;
+          if ((1 - d) * 0.55 > bayer(x, y)) {
+            c.fillStyle = d < 0.42 ? 'rgba(255, 212, 108, 0.24)' : 'rgba(240, 118, 42, 0.14)';
+            c.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+
+      // Flickering lantern core
+      const cw = l.coreW;
+      const ch = l.coreH;
+      pRect(c, l.coreX - Math.floor(cw / 2), l.coreY - Math.floor(ch / 2), cw, ch, flicker > 0.9 ? '#ffdf88' : '#f4a840');
+      pRect(c, l.coreX, l.coreY - Math.floor(ch / 2) + 1, 1, Math.max(1, ch - 1), '#fff6d1');
+    }
+  }
+
+  function drawEmbers(c, t) {
+    for (let i = 0; i < embers.length; i++) {
+      const e = embers[i];
+      const l = layout.lanterns[e.lanternIdx];
+      e.y -= e.vy;
+      e.x += Math.sin(t * 0.003 + e.phase) * 0.14;
+      const rise = l.coreY - e.y;
+      if (rise > H * 0.44 || e.y < 2) {
+        e.x = l.coreX + Math.sin(t * 0.01 + i) * 3;
+        e.y = l.coreY - 2;
+      }
+      const alpha = Math.max(0, 1 - rise / (H * 0.44));
+      if (alpha <= 0.08) continue;
+      c.fillStyle = alpha > 0.6
+        ? 'rgba(255, 224, 128, 0.92)'
+        : (alpha > 0.32 ? 'rgba(255, 132, 54, 0.72)' : 'rgba(196, 56, 44, 0.42)');
+      c.fillRect(Math.round(e.x), Math.round(e.y), 1, 1);
+    }
+  }
+
+  function drawButterflySprite(c, bx, by, wingsUp, tint) {
+    const palettes = [
+      { edge: '#ff4b2b', mid: '#ff9234', core: '#fff1b8', halo: 'rgba(255, 110, 48, 0.22)' },
+      { edge: '#f27824', mid: '#ffc44d', core: '#fff8d4', halo: 'rgba(255, 196, 77, 0.22)' },
+      { edge: '#d9362e', mid: '#ff6e30', core: '#ffe699', halo: 'rgba(235, 78, 48, 0.22)' }
+    ];
+    const pal = palettes[tint];
+
+    // Soft glowing pixel halo
+    const hr = 4;
+    for (let dy = -hr; dy <= hr; dy++) {
+      for (let dx = -hr; dx <= hr; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d > 1.2 && d <= hr && ((1 - d / hr) * 0.65 > bayer(bx + dx, by + dy))) {
+          c.fillStyle = pal.halo;
+          c.fillRect(bx + dx, by + dy, 1, 1);
+        }
+      }
+    }
+
+    // 2-frame flapping pixel wings
+    if (wingsUp) {
+      // Raised narrow wings
+      c.fillStyle = pal.edge;
+      c.fillRect(bx - 2, by - 2, 1, 2);
+      c.fillRect(bx + 2, by - 2, 1, 2);
+      c.fillRect(bx - 1, by - 3, 1, 1);
+      c.fillRect(bx + 1, by - 3, 1, 1);
+
+      c.fillStyle = pal.mid;
+      c.fillRect(bx - 1, by - 2, 1, 2);
+      c.fillRect(bx + 1, by - 2, 1, 2);
+      c.fillRect(bx - 1, by + 1, 1, 1);
+      c.fillRect(bx + 1, by + 1, 1, 1);
+    } else {
+      // Spread glowing wings
+      c.fillStyle = pal.edge;
+      c.fillRect(bx - 3, by - 1, 1, 2);
+      c.fillRect(bx + 3, by - 1, 1, 2);
+      c.fillRect(bx - 2, by - 2, 1, 1);
+      c.fillRect(bx + 2, by - 2, 1, 1);
+      c.fillRect(bx - 2, by + 1, 1, 1);
+      c.fillRect(bx + 2, by + 1, 1, 1);
+
+      c.fillStyle = pal.mid;
+      c.fillRect(bx - 2, by - 1, 2, 2);
+      c.fillRect(bx + 1, by - 1, 2, 2);
+      c.fillRect(bx - 1, by + 1, 1, 1);
+      c.fillRect(bx + 1, by + 1, 1, 1);
+    }
+
+    // Bright spirit body core
+    c.fillStyle = pal.core;
+    c.fillRect(bx, by - 1, 1, 2);
+  }
+
+  function drawButterflies(c, t) {
+    // Fade and render spirit-dust trails
+    for (let i = trails.length - 1; i >= 0; i--) {
+      const tr = trails[i];
+      tr.life -= 1;
+      if (tr.life <= 0) {
+        trails.splice(i, 1);
+        continue;
+      }
+      c.fillStyle = tr.life > 5 ? 'rgba(255, 212, 118, 0.55)' : 'rgba(255, 112, 54, 0.28)';
+      c.fillRect(tr.x, tr.y, 1, 1);
+    }
+
+    for (let i = 0; i < butterflies.length; i++) {
+      const b = butterflies[i];
+      const bx = Math.round(b.baseX + Math.sin(t * b.speedX + b.phase) * b.ampX);
+      const by = Math.round(b.baseY + Math.sin(t * b.speedY + b.phase * 1.4) * b.ampY);
+      const wingsUp = Math.floor((t + b.phase * 100) / b.flapMs) % 2 === 0;
+
+      if (Math.random() < 0.16 && trails.length < 48) {
+        trails.push({ x: bx, y: by + 1, life: 9 });
+      }
+      drawButterflySprite(c, bx, by, wingsUp, b.tint);
+    }
+  }
+
+  function drawSnow(c, t) {
+    // Far slow snow
+    for (let i = 0; i < snowFar.length; i++) {
+      const f = snowFar[i];
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(t * 0.001 + f.phase) * 0.06;
+      if (f.y >= H) { f.y = -1; f.x = (f.x + W * 1.37) % W; }
+      if (f.x < 0) f.x += W;
+      if (f.x >= W) f.x -= W;
+      c.fillStyle = '#8fa0cb';
+      c.fillRect(Math.round(f.x), Math.round(f.y), 1, 1);
+    }
+
+    // Near foreground snow
+    for (let i = 0; i < snowNear.length; i++) {
+      const n = snowNear[i];
+      n.y += n.vy;
+      n.x += n.vx + Math.sin(t * 0.0015 + n.phase) * 0.11;
+      if (n.y >= H) { n.y = -1; n.x = (n.x + W * 1.63) % W; }
+      if (n.x < 0) n.x += W;
+      if (n.x >= W) n.x -= W;
+      c.fillStyle = '#dce6fc';
+      c.fillRect(Math.round(n.x), Math.round(n.y), n.wide ? 2 : 1, 1);
+    }
+  }
+
+  function drawFrame(t) {
+    ctx.drawImage(staticCanvas, 0, 0);
+    drawStars(ctx, t);
+    drawMist(ctx, t);
+    drawLanternGlows(ctx, t);
+    drawEmbers(ctx, t);
+    drawButterflies(ctx, t);
+    drawSnow(ctx, t);
+  }
+
+  function loop(now) {
+    if (!lastT) lastT = now;
+    const dt = now - lastT;
+    if (dt >= FRAME_MS) {
+      elapsed += Math.min(dt, 100);
+      lastT = now - (dt % FRAME_MS);
+      drawFrame(elapsed);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', () => {
+    buildScene();
+    drawFrame(elapsed);
+  });
+
+  buildScene();
+  drawFrame(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

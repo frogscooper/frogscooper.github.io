@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prismatic Fireworks over Snowy Fjord</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #030612;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    color: #e6eeff;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  canvas#scene {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: crosshair;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .pfp-toggle {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(108, 224, 255, 0.28);
+    background: rgba(8, 17, 40, 0.56);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #e6eeff;
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease, transform 120ms ease;
+  }
+
+  .pfp-toggle:hover {
+    background: rgba(17, 34, 74, 0.72);
+    border-color: rgba(108, 224, 255, 0.58);
+  }
+
+  .pfp-toggle:active {
+    transform: scale(0.97);
+  }
+
+  .pfp-toggle .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #6ce0ff;
+    box-shadow: 0 0 8px #6ce0ff;
+  }
+
+  .pfp-card {
+    position: fixed;
+    top: 54px;
+    right: 14px;
+    z-index: 19;
+    width: 248px;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(196, 144, 255, 0.26);
+    background: rgba(8, 17, 40, 0.58);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 14px 36px rgba(3, 6, 18, 0.55);
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  .pfp-card.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .pfp-avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, #6ce0ff, #c490ff, #ff5a47, #ffd166, #78f0c8);
+    box-shadow: 0 0 14px rgba(108, 224, 255, 0.28);
+  }
+
+  .pfp-avatar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #081128;
+  }
+
+  .pfp-meta {
+    min-width: 0;
+  }
+
+  .pfp-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f4f7ff;
+    letter-spacing: 0.02em;
+  }
+
+  .pfp-sub {
+    margin-top: 3px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: rgba(214, 228, 255, 0.72);
+  }
+
+  .hint {
+    position: fixed;
+    left: 14px;
+    bottom: 12px;
+    z-index: 10;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: rgba(214, 228, 255, 0.48);
+    pointer-events: none;
+    transition: opacity 600ms ease;
+  }
+
+  .hint.hidden {
+    opacity: 0;
+  }
+
+  .palette-strip {
+    display: flex;
+    gap: 4px;
+    margin-top: 7px;
+  }
+
+  .swatch {
+    width: 10px;
+    height: 4px;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Prismatic Fireworks over Snowy Fjord pixel art animation"></canvas>
+
+<button type="button" class="pfp-toggle" id="pfpToggle" aria-expanded="false" aria-controls="pfpCard">
+  <span class="dot" aria-hidden="true"></span>
+  <span id="pfpToggleLabel">Preview PFP</span>
+</button>
+
+<aside class="pfp-card" id="pfpCard" aria-hidden="true">
+  <div class="pfp-avatar-wrap">
+    <img class="pfp-avatar" src="https://avatars.githubusercontent.com/u/187351941?s=160" alt="frogscooper profile picture" width="58" height="58">
+  </div>
+  <div class="pfp-meta">
+    <div class="pfp-name">frogscooper</div>
+    <div class="pfp-sub">Prismatic Fireworks<br>over Snowy Fjord</div>
+    <div class="palette-strip" aria-hidden="true">
+      <span class="swatch" style="background:#6ce0ff"></span>
+      <span class="swatch" style="background:#ff5a47"></span>
+      <span class="swatch" style="background:#ffd166"></span>
+      <span class="swatch" style="background:#c490ff"></span>
+      <span class="swatch" style="background:#78f0c8"></span>
+    </div>
+  </div>
+</aside>
+
+<div class="hint" id="hint">click sky to launch firework</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const bgCanvas = document.createElement("canvas");
+  const bgCtx = bgCanvas.getContext("2d", { alpha: false });
+
+  const pfpToggle = document.getElementById("pfpToggle");
+  const pfpToggleLabel = document.getElementById("pfpToggleLabel");
+  const pfpCard = document.getElementById("pfpCard");
+  const hintEl = document.getElementById("hint");
+
+  pfpToggle.addEventListener("click", function () {
+    const isOpen = pfpCard.classList.toggle("open");
+    pfpToggle.setAttribute("aria-expanded", String(isOpen));
+    pfpCard.setAttribute("aria-hidden", String(!isOpen));
+    pfpToggleLabel.textContent = isOpen ? "Hide PFP" : "Preview PFP";
+  });
+
+  // 4x4 Bayer ordered dithering matrix normalized [0..15]
+  const BAYER_4X4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+
+  // Sky palette stops from top zenith to fjord horizon
+  const SKY_STOPS = [
+    "#030612",
+    "#081128",
+    "#11224a",
+    "#1d3569"
+  ];
+
+  // Firework PFP-matched palettes
+  const FW_PALETTES = {
+    cyan: {
+      core: "#e8fbff",
+      main: "#6ce0ff",
+      mid: "#38b6e6",
+      dim: "#185d87",
+      glow: "#6ce0ff"
+    },
+    crimson: {
+      core: "#ffece8",
+      main: "#ff5a47",
+      mid: "#d93228",
+      dim: "#75171c",
+      glow: "#ff5a47"
+    },
+    gold: {
+      core: "#fff9db",
+      main: "#ffd166",
+      mid: "#e09f3e",
+      dim: "#7d4f17",
+      glow: "#ffd166"
+    },
+    lilac: {
+      core: "#f5eaff",
+      main: "#c490ff",
+      mid: "#9159d9",
+      dim: "#482678",
+      glow: "#c490ff"
+    },
+    mint: {
+      core: "#e8fff7",
+      main: "#78f0c8",
+      mid: "#3bc49a",
+      dim: "#176351",
+      glow: "#78f0c8"
+    }
+  };
+
+  // State
+  let PX = 3;
+  let W = 320;
+  let H = 180;
+  let waterY = 140;
+  let moonX = 70;
+  let moonY = 38;
+  let moonR = 11;
+
+  let stars = [];
+  let snowBack = [];
+  let snowFront = [];
+  let cabins = [];
+  let rockets = [];
+  let sparks = [];
+  let rings = [];
+  let smokePuffs = [];
+  let ridgeFar = [];
+  let ridgeMid = [];
+  let ridgeNear = [];
+  let shoreMask = [];
+
+  let launchCooldown = 1.1;
+  let simTime = 0;
+  let lastT = 0;
+  let lastFrameMs = 0;
+  const FRAME_INTERVAL = 1000 / 20; // ~20 fps cap
+
+  // Deterministic PRNG for clean, repeatable mountain silhouettes
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return {
+      r: (n >> 16) & 255,
+      g: (n >> 8) & 255,
+      b: n & 255
+    };
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function drawPx(targetCtx, x, y, color, size) {
+    const s = size || 1;
+    targetCtx.fillStyle = color;
+    targetCtx.fillRect(Math.floor(x), Math.floor(y), s, s);
+  }
+
+  function drawAlphaPx(targetCtx, x, y, color, alpha, size) {
+    if (alpha <= 0.02) return;
+    const s = size || 1;
+    targetCtx.save();
+    targetCtx.globalAlpha = clamp(alpha, 0, 1);
+    targetCtx.fillStyle = color;
+    targetCtx.fillRect(Math.floor(x), Math.floor(y), s, s);
+    targetCtx.restore();
+  }
+
+  function buildTerrain() {
+    const rng = makeRng(20261228);
+    waterY = Math.floor(H * 0.78);
+    moonX = Math.floor(W * 0.2);
+    moonY = Math.floor(H * 0.22);
+    moonR = clamp(Math.floor(Math.min(W, H) * 0.055), 8, 15);
+
+    ridgeFar = new Array(W);
+    ridgeMid = new Array(W);
+    ridgeNear = new Array(W);
+    shoreMask = new Array(W);
+
+    // Build distant jagged fjord peaks
+    const farPeaks = [];
+    const farCount = Math.max(5, Math.floor(W / 65));
+    for (let i = 0; i <= farCount; i++) {
+      const px = (i / farCount) * W + (i > 0 && i < farCount ? (rng() - 0.5) * (W / farCount) * 0.55 : 0);
+      const centerDip = Math.abs(px / W - 0.5) < 0.22 ? 0.14 : 0;
+      const py = waterY - H * (0.20 + rng() * 0.22 - centerDip * 0.45);
+      farPeaks.push({ x: px, y: clamp(py, H * 0.34, waterY - 12) });
+    }
+    for (let x = 0; x < W; x++) {
+      let y = waterY - 24;
+      for (let i = 0; i < farPeaks.length - 1; i++) {
+        const a = farPeaks[i];
+        const b = farPeaks[i + 1];
+        if (x >= a.x && x <= b.x) {
+          const t = (x - a.x) / Math.max(1, b.x - a.x);
+          y = a.y + (b.y - a.y) * t;
+          break;
+        }
+      }
+      const jagged = Math.round(Math.sin(x * 0.19) * 1.4 + Math.cos(x * 0.47) * 0.9);
+      ridgeFar[x] = Math.floor(clamp(y + jagged, H * 0.30, waterY - 10));
+    }
+
+    // Build mid snowy ridges flanking a central open fjord valley
+    const midPeaks = [];
+    const midCount = Math.max(6, Math.floor(W / 52));
+    for (let i = 0; i <= midCount; i++) {
+      const px = (i / midCount) * W + (i > 0 && i < midCount ? (rng() - 0.5) * (W / midCount) * 0.45 : 0);
+      const nx = px / W;
+      const valley = Math.exp(-Math.pow((nx - 0.52) / 0.24, 2));
+      const baseH = H * (0.14 + (1 - valley) * 0.19 + rng() * 0.08);
+      midPeaks.push({ x: px, y: waterY - baseH });
+    }
+    for (let x = 0; x < W; x++) {
+      let y = waterY - 14;
+      for (let i = 0; i < midPeaks.length - 1; i++) {
+        const a = midPeaks[i];
+        const b = midPeaks[i + 1];
+        if (x >= a.x && x <= b.x) {
+          const t = (x - a.x) / Math.max(1, b.x - a.x);
+          y = a.y + (b.y - a.y) * t;
+          break;
+        }
+      }
+      const detail = Math.round(Math.sin(x * 0.27 + 1.4) * 1.3 + Math.sin(x * 0.63) * 0.7);
+      ridgeMid[x] = Math.floor(clamp(y + detail, H * 0.40, waterY - 4));
+    }
+
+    // Near low shoreline spits framing the water
+    for (let x = 0; x < W; x++) {
+      const nx = x / W;
+      const leftBank = Math.max(0, 1 - nx / 0.34);
+      const rightBank = Math.max(0, (nx - 0.66) / 0.34);
+      const edge = Math.max(leftBank, rightBank);
+      const bankH = Math.floor(edge * edge * (H * 0.075) + (Math.sin(x * 0.12) * 1.5 + Math.cos(x * 0.33) * 0.8) * edge);
+      ridgeNear[x] = waterY - Math.max(0, bankH);
+      shoreMask[x] = bankH > 0 ? 1 : 0;
+    }
+
+    // Cabins nestled along the left and right shorelines
+    cabins = [];
+    const candidateSpots = [0.09, 0.16, 0.22, 0.74, 0.81, 0.89];
+    for (let i = 0; i < candidateSpots.length; i++) {
+      const cx = Math.floor(W * candidateSpots[i]);
+      if (cx < 8 || cx > W - 12) continue;
+      const cy = ridgeNear[cx];
+      const w = rng() > 0.45 ? 7 : 6;
+      const h = 4;
+      cabins.push({
+        x: cx,
+        y: cy - h + 1,
+        w: w,
+        h: h,
+        phase: rng() * Math.PI * 2,
+        flickerSpeed: 1.5 + rng() * 2.2
+      });
+    }
+
+    // Seed twinkling stars above the mountain silhouettes
+    stars = [];
+    const starCount = Math.floor((W * waterY) / 340);
+    const starPalette = ["#ffffff", "#d9ecff", "#b8dcff", "#eadbff", "#fff3cc"];
+    for (let i = 0; i < starCount; i++) {
+      const sx = Math.floor(rng() * W);
+      const sy = Math.floor(rng() * (waterY - 12));
+      // Skip stars behind the mountain ridges
+      if (sy >= ridgeFar[sx] - 2) continue;
+      // Skip stars directly inside moon disk
+      const dx = sx - moonX;
+      const dy = sy - moonY;
+      if (dx * dx + dy * dy < (moonR + 4) * (moonR + 4)) continue;
+
+      stars.push({
+        x: sx,
+        y: sy,
+        color: starPalette[Math.floor(rng() * starPalette.length)],
+        phase: rng() * Math.PI * 2,
+        speed: 0.7 + rng() * 2.2,
+        big: rng() > 0.90
+      });
+    }
+
+    // Seed two-depth falling pixel snow
+    snowBack = [];
+    snowFront = [];
+    const backCount = Math.floor(W * 0.16);
+    const frontCount = Math.floor(W * 0.09);
+
+    for (let i = 0; i < backCount; i++) {
+      snowBack.push({
+        x: rng() * W,
+        y: rng() * H,
+        vy: 6 + rng() * 5,
+        vx: -2.2 - rng() * 1.8,
+        phase: rng() * Math.PI * 2,
+        sway: 1.2 + rng() * 1.6
+      });
+    }
+
+    for (let i = 0; i < frontCount; i++) {
+      snowFront.push({
+        x: rng() * W,
+        y: rng() * H,
+        vy: 13 + rng() * 8,
+        vx: -4.5 - rng() * 2.5,
+        phase: rng() * Math.PI * 2,
+        sway: 2.0 + rng() * 2.2,
+        size: rng() > 0.72 ? 2 : 1
+      });
+    }
+  }
+
+  function drawPine(targetCtx, baseX, baseY, height, color, snowColor) {
+    const tiers = Math.max(2, Math.floor(height / 3));
+    // Trunk
+    targetCtx.fillStyle = color;
+    targetCtx.fillRect(Math.floor(baseX), Math.floor(baseY - 1), 1, 2);
+
+    for (let row = 0; row < height; row++) {
+      const progress = row / height;
+      const tierWave = (row % 3) * 0.45;
+      const halfW = Math.floor(progress * (height * 0.34) + tierWave);
+      const py = baseY - height + row;
+      targetCtx.fillStyle = color;
+      targetCtx.fillRect(Math.floor(baseX - halfW), Math.floor(py), halfW * 2 + 1, 1);
+
+      // Subtle moonlit snow dusting on upper-left pine branches
+      if (snowColor && row % 3 === 1 && halfW >= 1 && row < height - 1) {
+        targetCtx.fillStyle = snowColor;
+        targetCtx.fillRect(Math.floor(baseX - halfW), Math.floor(py), Math.max(1, halfW), 1);
+      }
+    }
+    if (tiers >= 2 && snowColor) {
+      targetCtx.fillStyle = snowColor;
+      targetCtx.fillRect(Math.floor(baseX), Math.floor(baseY - height), 1, 1);
+    }
+  }
+
+  function renderBackground() {
+    bgCanvas.width = W;
+    bgCanvas.height = H;
+
+    // 1. Bayer-dithered sky gradient (#030612 -> #081128 -> #11224a -> #1d3569)
+    const bands = SKY_STOPS.length - 1;
+    const skyH = waterY;
+    for (let y = 0; y < skyH; y++) {
+      const t = clamp(y / Math.max(1, skyH - 1), 0, 1);
+      const scaled = t * bands;
+      const idx = Math.min(bands - 1, Math.floor(scaled));
+      const frac = scaled - idx;
+      const colA = SKY_STOPS[idx];
+      const colB = SKY_STOPS[idx + 1];
+
+      // Solid fill row with colA first, then dither colB over pixels
+      bgCtx.fillStyle = colA;
+      bgCtx.fillRect(0, y, W, 1);
+
+      if (frac > 0.02) {
+        bgCtx.fillStyle = colB;
+        const bRow = BAYER_4X4[y & 3];
+        for (let x = 0; x < W; x++) {
+          const threshold = (bRow[x & 3] + 0.5) / 16;
+          if (frac > threshold) {
+            bgCtx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    }
+
+    // 2. Subtle pixel moon halo (Bayer-dithered concentric rings)
+    const haloColors = [
+      { r: moonR * 2.55, color: "#132956", density: 0.25 },
+      { r: moonR * 1.95, color: "#1f3e78", density: 0.35 },
+      { r: moonR * 1.45, color: "#365ea0", density: 0.45 }
+    ];
+    for (let h = 0; h < haloColors.length; h++) {
+      const ring = haloColors[h];
+      const rInt = Math.ceil(ring.r);
+      bgCtx.fillStyle = ring.color;
+      for (let dy = -rInt; dy <= rInt; dy++) {
+        const py = moonY + dy;
+        if (py < 0 || py >= skyH) continue;
+        const bRow = BAYER_4X4[py & 3];
+        for (let dx = -rInt; dx <= rInt; dx++) {
+          const px = moonX + dx;
+          if (px < 0 || px >= W) continue;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist <= ring.r && dist > moonR - 1) {
+            const fade = 1 - (dist - moonR) / Math.max(1, ring.r - moonR);
+            const threshold = (bRow[px & 3] + 0.5) / 16;
+            if (fade * ring.density * 1.6 > threshold) {
+              bgCtx.fillRect(px, py, 1, 1);
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Crisp pixel moon with subtle craters
+    for (let dy = -moonR; dy <= moonR; dy++) {
+      for (let dx = -moonR; dx <= moonR; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= moonR * moonR) {
+          let col = "#eef5ff";
+          // Lower-right subtle cool shading
+          if (dx > moonR * 0.22 && dy > moonR * 0.05) col = "#c7daf5";
+          // Soft craters
+          const c1 = (dx + 3) * (dx + 3) + (dy + 2) * (dy + 2);
+          const c2 = (dx - 3) * (dx - 3) + (dy - 2) * (dy - 2);
+          const c3 = (dx + 1) * (dx + 1) + (dy - 5) * (dy - 5);
+          if (c1 < 7 || c2 < 5 || c3 < 4) col = "#b7cee8";
+          if (d2 > (moonR - 1.2) * (moonR - 1.2)) col = "#d6e7ff";
+          bgCtx.fillStyle = col;
+          bgCtx.fillRect(moonX + dx, moonY + dy, 1, 1);
+        }
+      }
+    }
+
+    // 4. Far snowy mountain ridge
+    for (let x = 0; x < W; x++) {
+      const top = ridgeFar[x];
+      const slope = (x < W - 1 ? ridgeFar[x + 1] : ridgeFar[x]) - (x > 0 ? ridgeFar[x - 1] : ridgeFar[x]);
+      const litFace = slope > 0; // Right-facing descending from left? Wait: slope > 0 means y increases right, so slope faces right. Moon is upper-left!
+      const isLeftLit = slope < 0; // y decreases right -> left-facing slope catching moonlight
+
+      for (let y = top; y < waterY; y++) {
+        const depth = y - top;
+        let col = "#0d1a38";
+        if (depth < 2) {
+          col = isLeftLit ? "#a8c7ea" : "#4b6a9c";
+        } else if (depth < 6) {
+          col = isLeftLit ? "#6d92c4" : "#223966";
+        } else if (depth < 14) {
+          col = isLeftLit && (BAYER_4X4[y & 3][x & 3] < 8) ? "#314e82" : "#14264d";
+        } else if (litFace && depth < 12) {
+          col = "#122142";
+        }
+        bgCtx.fillStyle = col;
+        bgCtx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // 5. Mid snowy mountain ridge with crisp snowcaps
+    for (let x = 0; x < W; x++) {
+      const top = ridgeMid[x];
+      const slope = (x < W - 1 ? ridgeMid[x + 1] : ridgeMid[x]) - (x > 0 ? ridgeMid[x - 1] : ridgeMid[x]);
+      const leftLit = slope < 0;
+      const flat = slope === 0;
+      for (let y = top; y < waterY; y++) {
+        const depth = y - top;
+        let col = "#081226";
+        if (depth === 0) {
+          col = leftLit || flat ? "#d8ecff" : "#5e7ead";
+        } else if (depth < 3) {
+          col = leftLit ? "#9fc0e6" : "#2c4675";
+        } else if (depth < 8) {
+          const b = BAYER_4X4[y & 3][x & 3];
+          col = leftLit && b < 11 ? "#4c70a3" : "#112242";
+        } else if (depth < 14) {
+          col = "#0b1730";
+        }
+        bgCtx.fillStyle = col;
+        bgCtx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // 6. Pine silhouettes along mid ridge base & near shorelines
+    const treeRng = makeRng(99173);
+    for (let x = 4; x < W - 4; x += 4) {
+      if (treeRng() > 0.62) continue;
+      const nx = x / W;
+      if (nx > 0.31 && nx < 0.69) continue; // Keep fjord center wide open
+      const by = ridgeNear[x];
+      const h = 6 + Math.floor(treeRng() * 7);
+      drawPine(bgCtx, x, by + 1, h, "#060d1c", "#4d6e9c");
+    }
+
+    // Near snowy shoreline banks
+    for (let x = 0; x < W; x++) {
+      const top = ridgeNear[x];
+      if (top >= waterY) continue;
+      for (let y = top; y < waterY; y++) {
+        const depth = y - top;
+        let col = "#050b17";
+        if (depth === 0) col = "#8db0d9";
+        else if (depth === 1) col = "#42608c";
+        else if (depth === 2) col = "#192d52";
+        bgCtx.fillStyle = col;
+        bgCtx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // Extra foreground pines framing left & right edges
+    for (let x = 2; x < W - 2; x += 6) {
+      const nx = x / W;
+      if (nx > 0.27 && nx < 0.73) continue;
+      if (treeRng() > 0.52) continue;
+      // Avoid blocking cabin windows
+      let nearCabin = false;
+      for (let c = 0; c < cabins.length; c++) {
+        if (Math.abs(x - (cabins[c].x + cabins[c].w * 0.5)) < 6) {
+          nearCabin = true;
+          break;
+        }
+      }
+      if (nearCabin) continue;
+      const by = ridgeNear[x];
+      const h = 9 + Math.floor(treeRng() * 8);
+      drawPine(bgCtx, x, by + 1, h, "#030712", "#688ab8");
+    }
+
+    // 7. Tiny timber cabins along the shoreline (static roof/walls; glowing windows drawn dynamically)
+    for (let i = 0; i < cabins.length; i++) {
+      const c = cabins[i];
+      // Cabin body
+      bgCtx.fillStyle = "#16111c";
+      bgCtx.fillRect(c.x, c.y, c.w, c.h);
+      // Warm rim under eaves
+      bgCtx.fillStyle = "#2b1f29";
+      bgCtx.fillRect(c.x, c.y, c.w, 1);
+      // Snowy pitched roof
+      bgCtx.fillStyle = "#b8d4f2";
+      bgCtx.fillRect(c.x - 1, c.y - 1, c.w + 2, 1);
+      bgCtx.fillStyle = "#dcebff";
+      bgCtx.fillRect(c.x + 1, c.y - 2, Math.max(2, c.w - 2), 1);
+      // Tiny chimney
+      bgCtx.fillStyle = "#242e47";
+      bgCtx.fillRect(c.x + c.w - 2, c.y - 4, 1, 2);
+    }
+
+    // 8. Dark glassy fjord water base across lower ~22%
+    const waterStops = ["#0a1938", "#07122a", "#040a1a", "#02050d"];
+    const wH = H - waterY;
+    for (let y = 0; y < wH; y++) {
+      const t = clamp(y / Math.max(1, wH - 1), 0, 1);
+      const scaled = t * (waterStops.length - 1);
+      const idx = Math.min(waterStops.length - 2, Math.floor(scaled));
+      const frac = scaled - idx;
+      const wy = waterY + y;
+
+      bgCtx.fillStyle = waterStops[idx];
+      bgCtx.fillRect(0, wy, W, 1);
+
+      if (frac > 0.02) {
+        bgCtx.fillStyle = waterStops[idx + 1];
+        const bRow = BAYER_4X4[wy & 3];
+        for (let x = 0; x < W; x++) {
+          if (frac > (bRow[x & 3] + 0.5) / 16) {
+            bgCtx.fillRect(x, wy, 1, 1);
+          }
+        }
+      }
+    }
+
+    // Crisp icy shoreline edge highlight
+    for (let x = 0; x < W; x++) {
+      const edgeCol = shoreMask[x] ? "#4c72a6" : "#224075";
+      bgCtx.fillStyle = edgeCol;
+      bgCtx.fillRect(x, waterY, 1, 1);
+    }
+  }
+
+  function launchRocket(targetX, targetY, forcedStyle) {
+    const tx = clamp(Math.floor(targetX), 18, W - 18);
+    const ty = clamp(Math.floor(targetY), 16, Math.floor(waterY * 0.68));
+    const startX = tx + (Math.random() - 0.5) * 28;
+    const startY = waterY + 2;
+    const distY = Math.max(20, startY - ty);
+    const flightTime = 0.42 + (distY / Math.max(1, waterY)) * 0.34;
+    const styles = ["chrysanthemum", "willow", "streamer", "ring"];
+    const style = forcedStyle || styles[Math.floor(Math.random() * styles.length)];
+
+    rockets.push({
+      x: startX,
+      y: startY,
+      startX: startX,
+      startY: startY,
+      tx: tx,
+      ty: ty,
+      t: 0,
+      dur: flightTime,
+      style: style,
+      trail: []
+    });
+  }
+
+  function spawnBurst(bx, by, style) {
+    // Choose curated PFP-matching color combinations per burst style
+    if (style === "chrysanthemum") {
+      const pal = FW_PALETTES.crimson;
+      const innerPal = Math.random() > 0.5 ? FW_PALETTES.gold : FW_PALETTES.mint;
+      const count = 42;
+      const maxSpeed = 28 + Math.random() * 14;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.08;
+        const sp = maxSpeed * (0.86 + Math.random() * 0.24);
+        sparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(angle) * sp,
+          vy: Math.sin(angle) * sp,
+          life: 0,
+          maxLife: 1.45 + Math.random() * 0.45,
+          drag: 0.94,
+          gravity: 11,
+          pal: pal,
+          size: 1,
+          history: [],
+          maxHist: 6,
+          twinkle: Math.random() > 0.65
+        });
+      }
+      // Inner secondary burst ring
+      for (let i = 0; i < 18; i++) {
+        const angle = (i / 18) * Math.PI * 2 + 0.12;
+        const sp = maxSpeed * 0.46;
+        sparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(angle) * sp,
+          vy: Math.sin(angle) * sp,
+          life: 0,
+          maxLife: 1.1 + Math.random() * 0.25,
+          drag: 0.94,
+          gravity: 9,
+          pal: innerPal,
+          size: 1,
+          history: [],
+          maxHist: 4,
+          twinkle: true
+        });
+      }
+      rings.push({ x: bx, y: by, r: 2, maxR: 26, life: 0, maxLife: 0.55, color: pal.glow });
+    } else if (style === "willow") {
+      const pal = FW_PALETTES.gold;
+      const count = 36;
+      const maxSpeed = 24 + Math.random() * 10;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+        const sp = maxSpeed * (0.72 + Math.random() * 0.38);
+        sparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(angle) * sp,
+          vy: Math.sin(angle) * sp - 4,
+          life: 0,
+          maxLife: 2.1 + Math.random() * 0.6,
+          drag: 0.92,
+          gravity: 18,
+          pal: pal,
+          size: 1,
+          history: [],
+          maxHist: 9,
+          twinkle: Math.random() > 0.5
+        });
+      }
+      rings.push({ x: bx, y: by, r: 2, maxR: 22, life: 0, maxLife: 0.5, color: pal.glow });
+    } else if (style === "streamer") {
+      const pal = FW_PALETTES.cyan;
+      const accent = Math.random() > 0.5 ? FW_PALETTES.lilac : FW_PALETTES.mint;
+      const arms = 14;
+      for (let i = 0; i < arms; i++) {
+        const angle = (i / arms) * Math.PI * 2 + (Math.random() - 0.5) * 0.08;
+        const sp = 34 + Math.random() * 12;
+        sparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(angle) * sp,
+          vy: Math.sin(angle) * sp,
+          life: 0,
+          maxLife: 1.35 + Math.random() * 0.35,
+          drag: 0.935,
+          gravity: 10,
+          pal: pal,
+          size: 2,
+          history: [],
+          maxHist: 10,
+          twinkle: false
+        });
+        // Secondary trailing shimmer spark per streamer
+        sparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(angle + 0.1) * (sp * 0.68),
+          vy: Math.sin(angle + 0.1) * (sp * 0.68),
+          life: 0,
+          maxLife: 1.2 + Math.random() * 0.35,
+          drag: 0.93,
+          gravity: 12,
+          pal: accent,
+          size: 1,
+          history: [],
+          maxHist: 5,
+          twinkle: true
+        });
+      }
+      rings.push({ x: bx, y: by, r: 2, maxR: 28, life: 0, maxLife: 0.55, color: pal.glow });
+    } else {
+      // Dual concentric lilac + mint ring
+      const outer = FW_PALETTES.lilac;
+      const inner = FW_PALETTES.mint;
+      const outerCount = 26;
+      const innerCount = 16;
+      const rOut = 28 + Math.random() * 8;
+      const rIn = rOut * 0.54;
+      for (let i = 0; i < outerCount; i++) {
+        const angle = (i / outerCount) * Math.PI * 2;
+        sparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(angle) * rOut,
+          vy: Math.sin(angle) * rOut * 0.88,
+          life: 0,
+          maxLife: 1.55 + Math.random() * 0.25,
+          drag: 0.935,
+          gravity: 8,
+          pal: outer,
+          size: 1,
+          history: [],
+          maxHist: 5,
+          twinkle: Math.random() > 0.45
+        });
+      }
+      for (let i = 0; i < innerCount; i++) {
+        const angle = (i / innerCount) * Math.PI * 2 + 0.1;
+        sparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(angle) * rIn,
+          vy: Math.sin(angle) * rIn * 0.88,
+          life: 0,
+          maxLife: 1.35 + Math.random() * 0.25,
+          drag: 0.93,
+          gravity: 7,
+          pal: inner,
+          size: 1,
+          history: [],
+          maxHist: 4,
+          twinkle: true
+        });
+      }
+      rings.push({ x: bx, y: by, r: 2, maxR: 24, life: 0, maxLife: 0.52, color: outer.glow });
+    }
+
+    // Add soft pixel smoke puffs drifting slowly upward
+    for (let s = 0; s < 4; s++) {
+      smokePuffs.push({
+        x: bx + (Math.random() - 0.5) * 8,
+        y: by + (Math.random() - 0.5) * 6,
+        vx: (Math.random() - 0.5) * 2.5,
+        vy: -2.2 - Math.random() * 2.0,
+        r: 4 + Math.random() * 4,
+        life: 0,
+        maxLife: 2.2 + Math.random() * 1.1
+      });
+    }
+  }
+
+  function seedOpeningFireworks() {
+    rockets = [];
+    sparks = [];
+    rings = [];
+    smokePuffs = [];
+    // Open frame 1 with vibrant blossoms already in mid-air so preview pops immediately
+    spawnBurst(Math.floor(W * 0.48), Math.floor(H * 0.28), "chrysanthemum");
+    spawnBurst(Math.floor(W * 0.72), Math.floor(H * 0.22), "streamer");
+    spawnBurst(Math.floor(W * 0.61), Math.floor(H * 0.36), "ring");
+    // Advance particles slightly so they form clear radial bursts on frame 0
+    for (let step = 0; step < 9; step++) {
+      updateSimulation(0.05);
+    }
+    launchRocket(W * 0.36, H * 0.25, "willow");
+  }
+
+  function updateSimulation(dt) {
+    simTime += dt;
+
+    // Gentle periodic firework launches
+    launchCooldown -= dt;
+    if (launchCooldown <= 0) {
+      const targetX = W * (0.24 + Math.random() * 0.58);
+      const targetY = H * (0.14 + Math.random() * 0.28);
+      launchRocket(targetX, targetY);
+      // Occasionally fire a paired salvo
+      if (Math.random() > 0.64) {
+        const pairX = clamp(targetX + (Math.random() > 0.5 ? 42 : -42), 20, W - 20);
+        const pairY = clamp(targetY + (Math.random() - 0.5) * 18, 16, waterY * 0.64);
+        launchRocket(pairX, pairY);
+      }
+      launchCooldown = 1.6 + Math.random() * 1.7;
+    }
+
+    // Update rockets
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.t += dt;
+      const p = clamp(r.t / r.dur, 0, 1);
+      // Ease-out ascent
+      const ease = 1 - Math.pow(1 - p, 2);
+      r.x = r.startX + (r.tx - r.startX) * p;
+      r.y = r.startY + (r.ty - r.startY) * ease;
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 7) r.trail.shift();
+
+      if (p >= 1) {
+        spawnBurst(r.tx, r.ty, r.style);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // Update sparks
+    const stepDragScale = dt * 20;
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      sp.history.push({ x: sp.x, y: sp.y });
+      if (sp.history.length > sp.maxHist) sp.history.shift();
+
+      const damp = Math.pow(sp.drag, stepDragScale);
+      sp.vx *= damp;
+      sp.vy *= damp;
+      sp.vy += sp.gravity * dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+    }
+
+    // Update expanding glow rings
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const rg = rings[i];
+      rg.life += dt;
+      if (rg.life >= rg.maxLife) {
+        rings.splice(i, 1);
+        continue;
+      }
+      const p = rg.life / rg.maxLife;
+      rg.r = 2 + (rg.maxR - 2) * (1 - Math.pow(1 - p, 2));
+    }
+
+    // Update smoke puffs
+    for (let i = smokePuffs.length - 1; i >= 0; i--) {
+      const sm = smokePuffs[i];
+      sm.life += dt;
+      if (sm.life >= sm.maxLife) {
+        smokePuffs.splice(i, 1);
+        continue;
+      }
+      sm.x += sm.vx * dt;
+      sm.y += sm.vy * dt;
+    }
+
+    // Update two-depth falling snow
+    for (let i = 0; i < snowBack.length; i++) {
+      const f = snowBack[i];
+      f.y += f.vy * dt;
+      f.x += (f.vx + Math.sin(simTime * 0.9 + f.phase) * f.sway) * dt;
+      if (f.y >= H) {
+        f.y -= H;
+        f.x = Math.random() * W;
+      }
+      if (f.x < 0) f.x += W;
+      else if (f.x >= W) f.x -= W;
+    }
+
+    for (let i = 0; i < snowFront.length; i++) {
+      const f = snowFront[i];
+      f.y += f.vy * dt;
+      f.x += (f.vx + Math.sin(simTime * 1.2 + f.phase) * f.sway) * dt;
+      if (f.y >= H) {
+        f.y -= H;
+        f.x = Math.random() * W;
+      }
+      if (f.x < 0) f.x += W;
+      else if (f.x >= W) f.x -= W;
+    }
+  }
+
+  function drawStars(targetCtx) {
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const tw = 0.5 + 0.5 * Math.sin(simTime * s.speed + s.phase);
+      const alpha = 0.25 + tw * 0.72;
+      drawAlphaPx(targetCtx, s.x, s.y, s.color, alpha, 1);
+      if (s.big && tw > 0.76) {
+        const armAlpha = (tw - 0.76) * 2.4;
+        drawAlphaPx(targetCtx, s.x - 1, s.y, s.color, armAlpha, 1);
+        drawAlphaPx(targetCtx, s.x + 1, s.y, s.color, armAlpha, 1);
+        drawAlphaPx(targetCtx, s.x, s.y - 1, s.color, armAlpha, 1);
+        drawAlphaPx(targetCtx, s.x, s.y + 1, s.color, armAlpha, 1);
+      }
+    }
+  }
+
+  function drawCabinLights(targetCtx) {
+    for (let i = 0; i < cabins.length; i++) {
+      const c = cabins[i];
+      const flick = 0.85 + 0.15 * Math.sin(simTime * c.flickerSpeed + c.phase);
+      const winColor = flick > 0.92 ? "#ffe599" : "#ffb84d";
+      // Subtle warm aura around cabin
+      drawAlphaPx(targetCtx, c.x - 1, c.y + 1, "#e07b24", 0.2 * flick, c.w + 2);
+      // Glowing pixel windows
+      drawPx(targetCtx, c.x + 1, c.y + 1, winColor, 1);
+      if (c.w >= 6) {
+        drawPx(targetCtx, c.x + c.w - 2, c.y + 1, winColor, 1);
+      }
+      if (c.w >= 7) {
+        drawPx(targetCtx, c.x + 3, c.y + 2, "#e07b24", 1);
+      }
+    }
+  }
+
+  function drawFireworkLayer(targetCtx) {
+    // Soft smoke behind active sparks
+    for (let i = 0; i < smokePuffs.length; i++) {
+      const sm = smokePuffs[i];
+      const a = (1 - sm.life / sm.maxLife) * 0.11;
+      const r = Math.floor(sm.r);
+      targetCtx.save();
+      targetCtx.globalAlpha = a;
+      targetCtx.fillStyle = "#4b6294";
+      targetCtx.fillRect(Math.floor(sm.x - r * 0.6), Math.floor(sm.y - r * 0.4), Math.floor(r * 1.2), Math.floor(r * 0.8));
+      targetCtx.restore();
+    }
+
+    // Subtle flash rings at burst moment
+    for (let i = 0; i < rings.length; i++) {
+      const rg = rings[i];
+      const p = rg.life / rg.maxLife;
+      const a = (1 - p) * 0.18;
+      const rInt = Math.floor(rg.r);
+      targetCtx.save();
+      targetCtx.globalAlpha = a;
+      targetCtx.fillStyle = rg.color;
+      for (let ang = 0; ang < 16; ang++) {
+        const theta = (ang / 16) * Math.PI * 2;
+        const px = Math.floor(rg.x + Math.cos(theta) * rInt);
+        const py = Math.floor(rg.y + Math.sin(theta) * rInt);
+        if (py < waterY) {
+          targetCtx.fillRect(px, py, 2, 2);
+        }
+      }
+      targetCtx.restore();
+    }
+
+    // Ascending rockets
+    for (let i = 0; i < rockets.length; i++) {
+      const r = rockets[i];
+      for (let j = 0; j < r.trail.length; j++) {
+        const pt = r.trail[j];
+        if (pt.y >= waterY) continue;
+        const frac = (j + 1) / r.trail.length;
+        drawAlphaPx(targetCtx, pt.x, pt.y, frac > 0.6 ? "#ffd166" : "#6ce0ff", frac * 0.78, 1);
+      }
+      if (r.y < waterY) {
+        drawPx(targetCtx, r.x, r.y, "#fff9db", 1);
+      }
+    }
+
+    // Active sparks and trails
+    for (let i = 0; i < sparks.length; i++) {
+      const sp = sparks[i];
+      const progress = sp.life / sp.maxLife;
+      const fade = 1 - progress;
+
+      // Trail pixels
+      const histLen = sp.history.length;
+      for (let j = 0; j < histLen; j++) {
+        const pt = sp.history[j];
+        if (pt.y >= waterY) continue;
+        const hFrac = (j + 1) / histLen;
+        let col = sp.pal.dim;
+        if (hFrac > 0.72) col = sp.pal.main;
+        else if (hFrac > 0.36) col = sp.pal.mid;
+        drawAlphaPx(targetCtx, pt.x, pt.y, col, hFrac * fade * 0.72, 1);
+      }
+
+      // Spark head
+      if (sp.y >= waterY) continue;
+      if (sp.twinkle && progress > 0.45 && Math.sin(simTime * 28 + i * 1.7) < 0) continue;
+      let headCol = sp.pal.main;
+      if (progress < 0.2) headCol = sp.pal.core;
+      else if (progress > 0.72) headCol = sp.pal.mid;
+      else if (progress > 0.88) headCol = sp.pal.dim;
+
+      drawAlphaPx(targetCtx, sp.x, sp.y, headCol, clamp(fade * 1.35, 0, 1), sp.size);
+    }
+  }
+
+  function drawWaterReflections(targetCtx) {
+    const wH = H - waterY;
+
+    // 1. Shimmering moon column reflection
+    for (let dy = 2; dy < wH - 2; dy += 2) {
+      const wy = waterY + dy;
+      const depthNorm = dy / Math.max(1, wH);
+      const wave = Math.sin(simTime * 2.2 + dy * 0.45) * (1.5 + depthNorm * 2.8);
+      const halfSpan = Math.max(1, Math.floor((moonR * 0.85) * (1 - depthNorm * 0.45) + Math.sin(dy * 0.7 + simTime * 1.7) * 1.6));
+      const alpha = (1 - depthNorm * 0.78) * 0.34;
+      drawAlphaPx(targetCtx, moonX + wave - halfSpan, wy, "#b8d6fa", alpha, halfSpan * 2);
+      // Brighter inner moon core shimmer
+      if (dy % 4 === 0) {
+        drawAlphaPx(targetCtx, moonX + wave * 0.7 - Math.floor(halfSpan * 0.45), wy, "#eef5ff", alpha * 1.15, Math.max(2, Math.floor(halfSpan * 0.9)));
+      }
+    }
+
+    // 2. Warm amber cabin light reflections
+    for (let i = 0; i < cabins.length; i++) {
+      const c = cabins[i];
+      const cx = c.x + Math.floor(c.w * 0.5);
+      const maxLen = Math.min(wH - 2, 16);
+      for (let dy = 1; dy < maxLen; dy += 2) {
+        const wy = waterY + dy;
+        const wave = Math.round(Math.sin(simTime * 2.6 + dy * 0.7 + c.phase) * 1.4);
+        const alpha = (1 - dy / maxLen) * 0.48;
+        drawAlphaPx(targetCtx, cx + wave - 1, wy, dy < 6 ? "#ffd166" : "#e07b24", alpha, dy < 5 ? 3 : 2);
+      }
+    }
+
+    // 3. Active firework burst & spark reflections in shimmering horizontal ripple bands
+    for (let i = 0; i < sparks.length; i++) {
+      if ((i & 1) === 1 && sparks.length > 90) continue; // keep crisp at high density
+      const sp = sparks[i];
+      if (sp.y >= waterY) continue;
+      const distAbove = waterY - sp.y;
+      const ry = waterY + Math.floor(distAbove * 0.42);
+      if (ry <= waterY || ry >= H) continue;
+      const depthNorm = (ry - waterY) / Math.max(1, wH);
+      const ripple = Math.sin(simTime * 3.4 + ry * 0.65 + i * 0.3) * (1.2 + depthNorm * 2.2);
+      const fade = (1 - sp.life / sp.maxLife) * (1 - depthNorm * 0.65);
+      if (fade < 0.08) continue;
+      const stretch = 2 + (sp.size > 1 ? 1 : 0);
+      drawAlphaPx(targetCtx, sp.x + ripple - 1, ry, sp.pal.main, fade * 0.42, stretch);
+    }
+
+    // 4. Mirror ascending rockets softly on the water
+    for (let i = 0; i < rockets.length; i++) {
+      const r = rockets[i];
+      if (r.y >= waterY) continue;
+      const ry = waterY + Math.floor((waterY - r.y) * 0.38);
+      if (ry > waterY && ry < H) {
+        const ripple = Math.sin(simTime * 4.0 + ry * 0.8) * 1.2;
+        drawAlphaPx(targetCtx, r.x + ripple, ry, "#ffd166", 0.38, 2);
+      }
+    }
+
+    // 5. Subtle horizontal ambient ripple ticks across fjord surface
+    for (let dy = 3; dy < wH; dy += 4) {
+      const wy = waterY + dy;
+      const shift = Math.sin(simTime * 1.3 + dy * 0.9) * 5;
+      const alpha = 0.08 + (1 - dy / wH) * 0.06;
+      for (let rx = 12; rx < W - 12; rx += 38) {
+        const xPos = Math.floor(rx + shift + ((dy * 13) % 19));
+        if (xPos > 0 && xPos < W - 5) {
+          drawAlphaPx(targetCtx, xPos, wy, "#6ea0db", alpha, 4);
+        }
+      }
+    }
+  }
+
+  function drawSnow(targetCtx) {
+    // Distant fine pixel snow
+    for (let i = 0; i < snowBack.length; i++) {
+      const f = snowBack[i];
+      drawAlphaPx(targetCtx, f.x, f.y, "#9db8de", 0.42, 1);
+    }
+    // Foreground crisp pixel snow
+    for (let i = 0; i < snowFront.length; i++) {
+      const f = snowFront[i];
+      drawAlphaPx(targetCtx, f.x, f.y, "#e6f2ff", f.size > 1 ? 0.78 : 0.65, f.size);
+    }
+  }
+
+  function drawFrame(dt) {
+    if (dt > 0) {
+      updateSimulation(dt);
+    }
+
+    // Blit pre-rendered Bayer-dithered sky, moon, mountains, pines, cabins, water base
+    ctx.drawImage(bgCanvas, 0, 0);
+
+    // Dynamic layers
+    drawStars(ctx);
+    drawCabinLights(ctx);
+    drawFireworkLayer(ctx);
+    drawWaterReflections(ctx);
+    drawSnow(ctx);
+  }
+
+  function resize() {
+    PX = window.innerWidth < 720 ? 2 : 3;
+    W = Math.max(160, Math.ceil(window.innerWidth / PX));
+    H = Math.max(100, Math.ceil(window.innerHeight / PX));
+    canvas.width = W;
+    canvas.height = H;
+    ctx.imageSmoothingEnabled = false;
+    bgCtx.imageSmoothingEnabled = false;
+
+    buildTerrain();
+    renderBackground();
+    if (sparks.length === 0 && rockets.length === 0) {
+      seedOpeningFireworks();
+    }
+    drawFrame(0);
+  }
+
+  function handleLaunchPointer(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const px = ((ev.clientX - rect.left) / rect.width) * W;
+    const py = ((ev.clientY - rect.top) / rect.height) * H;
+    // Allow clicking anywhere above or near horizon to launch a firework burst right there
+    const targetY = clamp(py, 14, waterY * 0.72);
+    launchRocket(px, targetY);
+    hintEl.classList.add("hidden");
+  }
+
+  canvas.addEventListener("pointerdown", handleLaunchPointer);
+  window.addEventListener("resize", resize);
+
+  function loop(now) {
+    if (!lastT) {
+      lastT = now;
+      lastFrameMs = now;
+      drawFrame(0);
+    } else if (now - lastFrameMs >= FRAME_INTERVAL) {
+      const dt = Math.min(0.1, (now - lastT) / 1000);
+      lastT = now;
+      lastFrameMs = now;
+      drawFrame(dt);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

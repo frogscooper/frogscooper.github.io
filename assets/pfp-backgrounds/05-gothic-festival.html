@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Midnight Old Town Lantern Festival — PFP Backdrop Preview</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040715;
+      color: #edf1f8;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100lvh;
+      display: block;
+      cursor: crosshair;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      transform: translateZ(0);
+      contain: strict;
+    }
+
+    .ui-dock {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .ui-dock > * { pointer-events: auto; }
+
+    .pfp-toggle {
+      appearance: none;
+      border: 1px solid rgba(231, 188, 92, 0.35);
+      background: rgba(9, 17, 43, 0.62);
+      color: #f4efe6;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 6px 20px rgba(4, 7, 21, 0.45);
+      transition: background 160ms ease, border-color 160ms ease, transform 120ms ease;
+    }
+
+    .pfp-toggle:hover {
+      background: rgba(18, 32, 72, 0.78);
+      border-color: rgba(255, 90, 122, 0.6);
+    }
+
+    .pfp-toggle:active { transform: scale(0.97); }
+
+    .pfp-toggle .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff5a7a;
+      box-shadow: 0 0 8px rgba(255, 90, 122, 0.85);
+    }
+
+    .pfp-card {
+      width: 248px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(9, 15, 34, 0.56);
+      border: 1px solid rgba(231, 188, 92, 0.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        0 18px 40px rgba(2, 4, 14, 0.58),
+        inset 0 1px 0 rgba(255, 240, 210, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .pfp-card[hidden] {
+      display: flex;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      pointer-events: none;
+    }
+
+    .pfp-ring {
+      padding: 3px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff5a7a, #ffd86b 50%, #5fe3f0);
+      box-shadow: 0 0 22px rgba(255, 90, 122, 0.28);
+    }
+
+    .pfp-ring img {
+      display: block;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #09112b;
+      background: #122048;
+    }
+
+    .pfp-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #fff6ea;
+    }
+
+    .pfp-handle {
+      margin: -6px 0 0;
+      font-size: 12px;
+      color: #ff9cb2;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .pfp-bio {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(232, 238, 250, 0.8);
+    }
+
+    .pfp-swatches {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .hint-pill {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 10;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      color: rgba(232, 238, 250, 0.72);
+      background: rgba(4, 7, 21, 0.48);
+      border: 1px solid rgba(157, 185, 226, 0.18);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Animated pixel-art midnight old town lantern festival backdrop"></canvas>
+
+  <div class="ui-dock">
+    <button id="pfpToggle" class="pfp-toggle" type="button" aria-expanded="false" aria-controls="pfpCard">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="pfpToggleLabel">Show PFP Card</span>
+    </button>
+
+    <aside id="pfpCard" class="pfp-card" hidden>
+      <div class="pfp-ring">
+        <img src="https://avatars.githubusercontent.com/u/187351941?s=160" alt="frogscooper avatar" width="96" height="96">
+      </div>
+      <h1 class="pfp-name">frogscooper</h1>
+      <p class="pfp-handle">@frogscooper</p>
+      <p class="pfp-bio">Midnight Old Town Lantern Festival — harmony preview against sky lanterns, fireworks &amp; plum blossoms.</p>
+      <div class="pfp-swatches" aria-hidden="true">
+        <span class="swatch" style="background:#09112b"></span>
+        <span class="swatch" style="background:#ff5a7a"></span>
+        <span class="swatch" style="background:#5fe3f0"></span>
+        <span class="swatch" style="background:#ffd86b"></span>
+        <span class="swatch" style="background:#c27cff"></span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="hint-pill">Click sky to launch fireworks</div>
+
+  <script>
+    (() => {
+      // Midnight Old Town Lantern Festival:
+      // Bayer-dithered midnight sapphire/espresso sky, faint cool teal aurora ribbons behind snowy
+      // peaks, Gothic castle on its crag with flapping crimson pennants, snowy European old town
+      // with stepped gables and church spire, warm amber hearthlight spilling onto foreground snow,
+      // wrought-iron street lanterns, drifting golden sky lanterns, Hu Tao-accented pixel fireworks
+      // (crimson/cyan/gold/violet), subtle drifting plum-blossom petals, and falling pixel snow.
+
+      const BAYER = [
+         0,  8,  2, 10,
+        12,  4, 14,  6,
+         3, 11,  1,  9,
+        15,  7, 13,  5,
+      ];
+      const bayerAt = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+
+      const PAL = {
+        sky: ['#040715', '#09112b', '#122048', '#1d3363', '#2b4578'],
+        aurora: ['#1f5e75', '#328b9a', '#5db7bc'],
+        far: '#162340', farSnow: '#7b94bc', farMid: '#435a82',
+        near: '#0f172c', nearSnow: '#5c759c',
+        castle: '#0d1426', castleLit: '#1a2542', castleEdge: '#3b517f',
+        back: '#111930', backEdge: '#27385f',
+        front: '#080c18', frontEdge: '#1f2e4f',
+        snow: '#e6effb', snowMid: '#adc2de', snowShade: '#677fa4', snowDeep: '#36496b',
+        lit: ['#fff2c0', '#ffca66', '#e58e37'], dark: '#17213d',
+        flag: '#a8223d', flagHi: '#e03e5c',
+        gold: '#e7bc5c', goldHi: '#fff4c8',
+        lanternCore: '#fff8d9', lanternBody: '#ffc65c', lanternRim: '#d4702a', lanternGlow: '#6e3f28',
+        moon: '#f5f8ff', moonMid: '#d4e1f5', moonShade: '#9fb4d4',
+        smoke: '#9cb0d0',
+        lamp: '#1b243c',
+        petals: ['#ffc2d4', '#ff82a3', '#d9486b'],
+        fireworks: [
+          ['#ffd1dc', '#ff5a7a', '#c92549'], // crimson
+          ['#d4fcff', '#5fe3f0', '#249db8'], // cyan
+          ['#fff6cc', '#ffd86b', '#d9932e'], // gold
+          ['#f0dbff', '#c27cff', '#7e3ac9'], // violet
+        ],
+      };
+
+      const packHex = (hex) => {
+        const n = parseInt(hex.slice(1), 16);
+        return (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | ((n >> 16) & 0xff)) >>> 0;
+      };
+      const SKY_U32 = PAL.sky.map(packHex);
+      const HALO_U32 = packHex('#8ea9d4');
+      const CORONA_U32 = packHex('#5b75a3');
+
+      const makeRng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+      const pxRect = (g, x, y, w, h, col) => {
+        g.fillStyle = col;
+        g.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0));
+      };
+
+      const pxLine = (g, x0, y0, x1, y1, col, w = 1) => {
+        x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
+        const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+        const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+        let err = dx + dy;
+        g.fillStyle = col;
+        for (;;) {
+          g.fillRect(x0, y0, w, w);
+          if (x0 === x1 && y0 === y1) break;
+          const e2 = 2 * err;
+          if (e2 >= dy) { err += dy; x0 += sx; }
+          if (e2 <= dx) { err += dx; y0 += sy; }
+        }
+      };
+
+      const pxTri = (g, x0, y0, x1, y1, x2, y2, col) => {
+        const pts = [[x0, y0], [x1, y1], [x2, y2]].sort((a, b) => a[1] - b[1]);
+        const [ax, ay] = pts[0], [bx, by] = pts[1], [cx, cy] = pts[2];
+        const minY = Math.floor(ay), maxY = Math.ceil(cy);
+        g.fillStyle = col;
+        for (let y = minY; y <= maxY; y++) {
+          const tAC = cy === ay ? 0 : (y - ay) / (cy - ay);
+          const xAC = ax + (cx - ax) * tAC;
+          let xOther;
+          if (y < by) {
+            const tAB = by === ay ? 0 : (y - ay) / (by - ay);
+            xOther = ax + (bx - ax) * tAB;
+          } else {
+            const tBC = cy === by ? 0 : (y - by) / (cy - by);
+            xOther = bx + (cx - bx) * tBC;
+          }
+          const lx = Math.round(Math.min(xAC, xOther));
+          const rx = Math.round(Math.max(xAC, xOther));
+          if (rx >= lx) g.fillRect(lx, y, rx - lx + 1, 1);
+        }
+      };
+
+      const pxCircle = (g, cx, cy, r, col, dither = 1) => {
+        const r2 = r * r;
+        g.fillStyle = col;
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            if (dx * dx + dy * dy <= r2) {
+              const x = (cx + dx) | 0, y = (cy + dy) | 0;
+              if (dither >= 1 || bayerAt(x, y) < dither) g.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+      };
+
+      const batchPts = (g, col, pts, sz = 1) => {
+        if (!pts.length) return;
+        g.fillStyle = col;
+        g.beginPath();
+        for (let i = 0; i < pts.length; i += 2) {
+          g.rect(pts[i] | 0, pts[i + 1] | 0, sz, sz);
+        }
+        g.fill();
+      };
+
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const skyCanvas = document.createElement('canvas');
+      const skyCtx = skyCanvas.getContext('2d');
+      const fgCanvas = document.createElement('canvas');
+      const fgCtx = fgCanvas.getContext('2d');
+
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const FRAME_MS = 50; // ~20 fps authentic pixel-art cadence
+
+      let VW = 0, VH = 0, PX = 3, groundY = 0;
+      let raf = 0, timer = 0, lastT = 0, clock = 0;
+      let aurEnv = null;
+      let stars = [], flakes = [], petals = [], skyLanterns = [];
+      let chimneys = [], flickWins = [], flags = [], streetLanterns = [];
+      let rockets = [], sparks = [];
+      let nextFireworkT = 1.4;
+      let moonPos = { x: 0, y: 0, r: 10 };
+
+      const launchFirework = (targetX, targetY, forcePalette = -1) => {
+        const tx = Math.max(18, Math.min(VW - 18, targetX));
+        const ty = Math.max(14, Math.min(Math.round(VH * 0.56), targetY));
+        const palIdx = forcePalette >= 0 ? forcePalette : Math.floor(Math.random() * PAL.fireworks.length);
+        const startX = tx + (Math.random() - 0.5) * 26;
+        const startY = groundY - 6;
+        const dist = Math.max(20, startY - ty);
+        const dur = Math.min(0.95, Math.max(0.42, dist / 115));
+        rockets.push({
+          x: startX,
+          y: startY,
+          sx: startX,
+          sy: startY,
+          tx,
+          ty,
+          t: 0,
+          dur,
+          pal: PAL.fireworks[palIdx],
+          trail: [],
+        });
+      };
+
+      const explodeFirework = (x, y, pal) => {
+        const doubleRing = Math.random() < 0.42;
+        const count = doubleRing ? 30 : 24;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+          const speed = 22 + Math.random() * 20;
+          sparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0,
+            maxLife: 1.05 + Math.random() * 0.55,
+            pal,
+            trail: [],
+          });
+        }
+        if (doubleRing) {
+          const innerCount = 14;
+          const innerPal = PAL.fireworks[(PAL.fireworks.indexOf(pal) + 2) % PAL.fireworks.length];
+          for (let i = 0; i < innerCount; i++) {
+            const angle = (i / innerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+            const speed = 10 + Math.random() * 9;
+            sparks.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              life: 0,
+              maxLife: 0.9 + Math.random() * 0.45,
+              pal: innerPal,
+              trail: [],
+            });
+          }
+        }
+      };
+
+      const buildScene = () => {
+        const box = canvas.getBoundingClientRect();
+        const w = Math.max(1, box.width || innerWidth);
+        const h = Math.max(1, box.height || innerHeight);
+        const newPX = w <= 760 ? 2 : 3;
+        const newVW = Math.max(160, Math.round(w / newPX));
+        const newVH = Math.max(160, Math.round(h / newPX));
+        if (skyCanvas.width === newVW && skyCanvas.height === newVH && newPX === PX) return;
+
+        PX = newPX;
+        VW = newVW;
+        VH = newVH;
+        canvas.width = VW;
+        canvas.height = VH;
+        skyCanvas.width = VW;
+        skyCanvas.height = VH;
+        fgCanvas.width = VW;
+        fgCanvas.height = VH;
+
+        const sg = skyCtx;
+        const fg = fgCtx;
+        sg.imageSmoothingEnabled = false;
+        fg.imageSmoothingEnabled = false;
+        fg.clearRect(0, 0, VW, VH);
+
+        const rnd = makeRng(19);
+        const R = (a, b) => a + (b - a) * rnd();
+        const RI = (a, b) => Math.floor(R(a, b + 1));
+
+        chimneys = [];
+        flickWins = [];
+        flags = [];
+        streetLanterns = [];
+        stars = [];
+        rockets = [];
+        sparks = [];
+
+        const compact = w <= 760;
+        groundY = VH - (compact ? 12 : 11);
+
+        // 1. Deep midnight sapphire/espresso-tinted Bayer-dithered sky on skyCanvas
+        const imgData = sg.createImageData(VW, VH);
+        const buf = new Uint32Array(imgData.data.buffer);
+        const setSkyPx = (x, y, col32) => {
+          if (x >= 0 && x < VW && y >= 0 && y < VH) buf[y * VW + x] = col32;
+        };
+
+        const bands = PAL.sky;
+        for (let y = 0; y < VH; y++) {
+          const f = (y / VH) * (bands.length - 1);
+          const i = Math.min(bands.length - 2, Math.floor(f));
+          const frac = f - i;
+          for (let x = 0; x < VW; x++) {
+            const hi = bayerAt(x, y) < frac;
+            setSkyPx(x, y, hi ? SKY_U32[i + 1] : SKY_U32[i]);
+          }
+        }
+
+        // Subtle warm espresso tint along the very bottom horizon glow behind town
+        const glowTop = Math.floor(VH * 0.52);
+        const horizonU32 = packHex('#281c2c');
+        for (let y = glowTop; y < VH; y++) {
+          const tn = (y - glowTop) / Math.max(1, VH - glowTop);
+          const p = tn * tn * 0.24;
+          for (let x = 0; x < VW; x++) {
+            if (bayerAt(x, y) < p) setSkyPx(x, y, horizonU32);
+          }
+        }
+
+        // Precompute aurora horizontal fade envelope
+        aurEnv = new Float32Array(VW);
+        for (let x = 0; x < VW; x++) {
+          aurEnv[x] = Math.pow(Math.sin((x / VW) * Math.PI), 1.35);
+        }
+
+        // 2. Cratered full moon with delicate halo (no Star of Bethlehem)
+        const mr = compact ? 9 : 11;
+        const mx = Math.round(VW * (compact ? 0.78 : 0.85));
+        const my = Math.round(VH * (compact ? 0.12 : 0.14));
+        moonPos = { x: mx, y: my, r: mr };
+
+        const ringR = mr * 2.65;
+        const pad = Math.ceil(ringR + 6);
+        for (let dy = -pad; dy <= pad; dy++) {
+          for (let dx = -pad; dx <= pad; dx++) {
+            const d = Math.hypot(dx, dy);
+            if (d <= mr + 1) continue;
+            const corona = Math.max(0, 1 - (d - mr) / (mr * 1.3));
+            const glow = corona * corona * 0.2;
+            const rd = Math.abs(d - ringR);
+            const ring = rd < 0.72 ? 0.14 : 0;
+            const p = Math.max(glow, ring);
+            if (p > 0.03 && bayerAt(mx + dx, my + dy) < p) {
+              setSkyPx(mx + dx, my + dy, ring > 0.1 ? HALO_U32 : CORONA_U32);
+            }
+          }
+        }
+
+        sg.putImageData(imgData, 0, 0);
+
+        pxCircle(sg, mx, my, mr, PAL.moonShade);
+        pxCircle(sg, mx - 1, my - 1, mr - 1, PAL.moonMid);
+        pxCircle(sg, mx - 2, my - 2, Math.max(3, mr - 4), PAL.moon);
+        pxCircle(sg, mx + 3, my + 2, 2, PAL.moonShade);
+        pxCircle(sg, mx - 3, my + 4, 1, PAL.moonShade);
+        pxCircle(sg, mx + 1, my - 4, 1, PAL.moonShade);
+        pxRect(sg, mx + 4, my + 1, 1, 1, PAL.moonMid);
+
+        // 3. Sparse twinkling stars
+        const starCount = compact ? 44 : 82;
+        for (let i = 0; i < starCount; i++) {
+          const x = RI(4, VW - 5);
+          const y = Math.floor(Math.pow(rnd(), 1.35) * (VH * 0.56)) + 3;
+          if (Math.hypot(x - mx, y - my) < mr * 2.0) continue;
+          stars.push({
+            x,
+            y,
+            big: rnd() < 0.22,
+            warm: rnd() < 0.4,
+            phase: R(0, 6.28),
+            speed: R(0.8, 2.3),
+          });
+        }
+
+        // Foreground static pixel art layer (drawn onto transparent fgCanvas so aurora,
+        // fireworks, and distant sky lanterns genuinely pass BEHIND the mountain ridges & spires)
+        const ridge = (baseY, amp, step, shadowCol, litCol, snowCol, drawSnow) => {
+          const pts = [];
+          let xCur = -step;
+          while (xCur <= VW + step) {
+            pts.push([xCur, Math.round(baseY - amp * (0.28 + 0.72 * rnd()))]);
+            xCur += Math.round(step * R(0.65, 1.25));
+          }
+          const litPath = [], snowPath = [];
+          fg.fillStyle = shadowCol;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+            const dxSpan = Math.max(1, x1 - x0);
+            const goingDown = y1 > y0;
+            for (let x = Math.max(0, x0); x <= Math.min(VW - 1, x1); x++) {
+              const t = (x - x0) / dxSpan;
+              const top = Math.round(y0 + (y1 - y0) * t);
+              fg.fillRect(x, top, 1, VH - top);
+              if (!goingDown) continue;
+              const maxD = Math.min(VH - top, Math.max(4, Math.ceil((1 - t) * 18)));
+              for (let d = 0; d < maxD; d++) {
+                const y = top + d;
+                if (drawSnow && d < 3 && y < baseY - amp * 0.35) {
+                  (d === 0 ? snowPath : litPath).push(x, y);
+                } else if (drawSnow && y < baseY - amp * 0.42 && d < Math.max(2, (1 - t) * 14) && bayerAt(x, y) < 0.85) {
+                  (d < 5 ? snowPath : litPath).push(x, y);
+                } else if (bayerAt(x, y) < 0.24) {
+                  litPath.push(x, y);
+                }
+              }
+            }
+          }
+          batchPts(fg, litCol, litPath, 1);
+          batchPts(fg, snowCol, snowPath, 1);
+        };
+
+        const drawPine = (x, baseY, h, col) => {
+          const tiers = Math.max(2, Math.round(h / 5));
+          for (let t = 0; t < tiers; t++) {
+            const ty = baseY - Math.round((t / tiers) * h * 0.78) - 2;
+            const tw = Math.round((tiers - t) * 1.6 + 1);
+            const th = Math.round(h / tiers) + 2;
+            pxTri(fg, x, ty - th, x - tw, ty, x + tw, ty, col);
+            pxLine(fg, x, ty - th, x + tw, ty, PAL.snowShade);
+            if (t === tiers - 1) pxRect(fg, x, ty - th, 1, 1, PAL.snowMid);
+          }
+        };
+
+        const drawWin = (x, y, ww, hh, p, arch, allowFlick) => {
+          x |= 0; y |= 0; ww = Math.max(1, ww | 0); hh = Math.max(1, hh | 0);
+          const on = rnd() < p;
+          if (!on) {
+            pxRect(fg, x, y, ww, hh, PAL.dark);
+            if (arch && ww >= 3) {
+              pxRect(fg, x, y, 1, 1, PAL.castle);
+              pxRect(fg, x + ww - 1, y, 1, 1, PAL.castle);
+            }
+            return false;
+          }
+          const rad = Math.max(3, Math.round(hh * 1.15));
+          const cx = x + ww / 2, cy = y + hh / 2;
+          const glowHi = [], glowLo = [];
+          for (let dy = -rad; dy <= rad; dy++) {
+            for (let dx = -rad; dx <= rad; dx++) {
+              const d = Math.hypot(dx, dy);
+              if (d > rad) continue;
+              const px = (cx + dx) | 0, py = (cy + dy) | 0;
+              const pr = (1 - d / rad) * 0.34;
+              if (bayerAt(px, py) < pr) {
+                (d < rad * 0.5 ? glowHi : glowLo).push(px, py);
+              }
+            }
+          }
+          batchPts(fg, '#5a3827', glowLo, 1);
+          batchPts(fg, PAL.lit[2], glowHi, 1);
+
+          const shade = PAL.lit[rnd() < 0.36 ? 0 : 1];
+          pxRect(fg, x, y, ww, hh, shade);
+          if (hh >= 4 && ww >= 3) pxRect(fg, x, y + hh - 1, ww, 1, PAL.lit[2]);
+          if (arch && ww >= 3) {
+            pxRect(fg, x, y, 1, 1, PAL.castle);
+            pxRect(fg, x + ww - 1, y, 1, 1, PAL.castle);
+          }
+          if (allowFlick && rnd() < 0.32) {
+            flickWins.push({ x, y, w: ww, h: hh, arch: arch && ww >= 3, phase: R(0, 6.28), speed: R(0.9, 2.2) });
+          }
+          return true;
+        };
+
+        const drawCrenels = (x0, x1, y, fill) => {
+          for (let x = x0; x < x1 - 1; x += 4) {
+            pxRect(fg, x, y - 2, 2, 2, fill);
+            pxRect(fg, x, y - 3, 2, 1, PAL.snowMid);
+          }
+        };
+
+        const drawTower = (cx, tw, topY, baseY, roofH, winP) => {
+          const lx = Math.round(cx - tw / 2);
+          pxRect(fg, lx, topY, tw, baseY - topY, PAL.castle);
+          pxRect(fg, lx + tw - 1, topY, 1, baseY - topY, PAL.castleEdge);
+          pxRect(fg, lx + tw - 2, topY, 1, baseY - topY, PAL.castleLit);
+          const rx0 = lx - 1, rx1 = lx + tw;
+          pxTri(fg, cx, topY - roofH, rx0, topY, rx1, topY, PAL.castle);
+          pxTri(fg, cx, topY - roofH, cx + 1, topY, rx1, topY, PAL.snowShade);
+          pxLine(fg, cx, topY - roofH, rx1, topY, PAL.snow);
+          pxLine(fg, cx, topY - roofH - 4, cx, topY - roofH - 1, PAL.castleEdge);
+          flags.push({ x: cx + 1, y: topY - roofH - 4, phase: R(0, 6.28) });
+          for (let wy = topY + 5; wy < baseY - 8; wy += 9) {
+            drawWin(cx - 1, wy, 2, 4, winP, false, true);
+          }
+        };
+
+        // 4. Distant snow-capped mountain range + mist + nearer ridges
+        const m1Base = groundY - (compact ? 42 : 48);
+        ridge(m1Base, compact ? 38 : 48, compact ? 34 : 52, PAL.far, '#2b4470', PAL.farSnow, true);
+
+        const mistPts = [];
+        for (let y = m1Base - 16; y < groundY; y++) {
+          const tn = (y - (m1Base - 16)) / Math.max(1, groundY - (m1Base - 16));
+          const p = Math.pow(Math.sin(tn * Math.PI), 2) * 0.12;
+          for (let x = 0; x < VW; x++) {
+            if (bayerAt(x, y) < p) mistPts.push(x, y);
+          }
+        }
+        batchPts(fg, '#435b87', mistPts, 1);
+        ridge(groundY - (compact ? 26 : 30), compact ? 18 : 22, compact ? 42 : 68, PAL.near, '#213254', PAL.nearSnow, false);
+
+        // 5. Gothic castle on its crag (right side)
+        const castleX = Math.round(VW * (compact ? 0.72 : 0.74));
+        const castleY = groundY - (compact ? 40 : 48);
+        const cragW = compact ? 52 : 76;
+        for (let y = castleY; y < groundY + 4; y++) {
+          const t = (y - castleY) / Math.max(1, groundY - castleY);
+          const half = Math.round(cragW * (0.48 + 0.58 * Math.pow(t, 0.75)));
+          pxRect(fg, castleX - half, y, half * 2, 1, PAL.near);
+          pxRect(fg, castleX + half - 2, y, 2, 1, PAL.snowShade);
+          if (y === castleY) pxRect(fg, castleX - half, y, half * 2, 1, PAL.snowMid);
+        }
+
+        const wallW = compact ? 56 : 74;
+        pxRect(fg, castleX - wallW / 2, castleY - 14, wallW, 14, PAL.castle);
+        pxRect(fg, castleX + wallW / 2 - 1, castleY - 14, 1, 14, PAL.castleEdge);
+        drawCrenels(castleX - wallW / 2, castleX + wallW / 2, castleY - 14, PAL.castle);
+
+        const hallX = castleX - (compact ? 18 : 24), hallW = compact ? 24 : 30, hallH = compact ? 22 : 26;
+        pxRect(fg, hallX, castleY - hallH, hallW, hallH, PAL.castle);
+        pxTri(fg, hallX + hallW / 2, castleY - hallH - 16, hallX - 2, castleY - hallH, hallX + hallW + 2, castleY - hallH, PAL.castle);
+        pxTri(fg, hallX + hallW / 2, castleY - hallH - 16, hallX + hallW / 2 + 1, castleY - hallH, hallX + hallW + 2, castleY - hallH, PAL.snowShade);
+        pxLine(fg, hallX + hallW / 2, castleY - hallH - 16, hallX + hallW + 2, castleY - hallH, PAL.snow);
+        for (let i = 0; i < 3; i++) {
+          drawWin(hallX + 4 + i * (compact ? 6 : 8), castleY - hallH + 6, 3, 8, 0.9, true, true);
+        }
+
+        const keepX = castleX + 6, keepW = compact ? 13 : 16, keepH = compact ? 46 : 54;
+        pxRect(fg, keepX, castleY - keepH, keepW, keepH, PAL.castle);
+        pxRect(fg, keepX + keepW - 2, castleY - keepH, 1, keepH, PAL.castleLit);
+        pxRect(fg, keepX + keepW - 1, castleY - keepH, 1, keepH, PAL.castleEdge);
+        drawCrenels(keepX, keepX + keepW, castleY - keepH, PAL.castle);
+        pxTri(fg, keepX + keepW / 2, castleY - keepH - 26, keepX - 1, castleY - keepH - 2, keepX + keepW + 1, castleY - keepH - 2, PAL.castle);
+        pxTri(fg, keepX + keepW / 2, castleY - keepH - 26, keepX + keepW / 2 + 1, castleY - keepH - 2, keepX + keepW + 1, castleY - keepH - 2, PAL.snowShade);
+        pxLine(fg, keepX + keepW / 2, castleY - keepH - 26, keepX + keepW + 1, castleY - keepH - 2, PAL.snow);
+        pxLine(fg, keepX + keepW / 2, castleY - keepH - 31, keepX + keepW / 2, castleY - keepH - 27, PAL.snowMid);
+        for (let wy = castleY - keepH + 6; wy < castleY - 10; wy += 10) {
+          drawWin(keepX + Math.floor(keepW / 2) - 1, wy, 3, 5, 0.72, true, true);
+        }
+
+        drawTower(keepX, 4, castleY - keepH - 4, castleY - keepH + 8, 9, 0);
+        drawTower(keepX + keepW, 4, castleY - keepH - 4, castleY - keepH + 8, 9, 0);
+        drawTower(castleX - wallW / 2, compact ? 8 : 10, castleY - 28, castleY, 16, 0.65);
+        drawTower(castleX + wallW / 2, compact ? 8 : 10, castleY - 26, castleY, 15, 0.65);
+        drawTower(castleX - Math.round(wallW * 0.28), 6, castleY - 34, castleY, 12, 0.5);
+        drawTower(castleX + Math.round(wallW * 0.34), 6, castleY - 38, castleY, 14, 0.5);
+
+        for (let i = 0; i < (compact ? 6 : 10); i++) {
+          const side = i % 2 ? 1 : -1;
+          const px = castleX + side * (Math.round(wallW * 0.58) + RI(4, compact ? 22 : 48));
+          const py = groundY - RI(14, 28);
+          drawPine(px, py, RI(9, 15), PAL.near);
+        }
+
+        // 6. Helper for European old-town stepped-gable rows
+        const drawHouses = (baseY, scale, wall, edgeCol, snowMain, snowAlt, winP, skip) => {
+          for (let x = -4; x < VW + 4;) {
+            const hw = Math.round(R(15, 28) * scale);
+            const hh = Math.round(R(19, 44) * scale);
+            const roof = Math.round(hw * R(0.55, 0.85));
+            const top = baseY - hh;
+            const kind = rnd();
+            const q = rnd() < 0.45 ? Math.min(0.9, winP * 2.1) : winP * 0.28;
+            if (skip && x + hw > skip[0] && x < skip[1]) {
+              x = skip[1] + RI(1, 3);
+              continue;
+            }
+
+            pxRect(fg, x, top, hw, hh, wall);
+            pxRect(fg, x + hw - 1, top, 1, hh, edgeCol);
+
+            if (kind < 0.28) {
+              const steps = 3;
+              const sw = Math.max(2, Math.floor(hw / (steps * 2 + 1)));
+              const sh = Math.max(2, Math.floor(roof / (steps + 1)));
+              for (let i = 0; i <= steps; i++) {
+                const gx = x + i * sw;
+                const gw = hw - i * sw * 2;
+                const gy = top - (i + 1) * sh;
+                if (gw <= 0) break;
+                pxRect(fg, gx, gy, gw, sh + 1, wall);
+                pxRect(fg, gx, gy - 1, gw, 1, snowMain);
+              }
+            } else if (kind < 0.56) {
+              const ry = top - Math.max(5, Math.round(roof * 0.48));
+              const inset = Math.max(2, Math.round(hw * 0.16));
+              for (let y = ry; y < top; y++) {
+                const t = (y - ry) / Math.max(1, top - ry);
+                const lx = Math.round(x + inset * (1 - t)) - 1;
+                const rx = Math.round(x + hw - inset * (1 - t)) + 1;
+                pxRect(fg, lx, y, rx - lx, 1, y - ry < 2 ? snowMain : snowAlt);
+              }
+              const dx = x + Math.round(hw * R(0.32, 0.5));
+              const dw = 5, dh = 5, dy = top - Math.max(6, Math.round(roof * 0.4));
+              pxRect(fg, dx, dy, dw, dh, wall);
+              pxLine(fg, dx - 1, dy, dx + 2, dy - 3, snowMain);
+              pxLine(fg, dx + 2, dy - 3, dx + dw, dy, snowMain);
+              drawWin(dx + 1, dy + 1, 2, 3, q, false, true);
+            } else {
+              if (rnd() < 0.44) {
+                const cx = x + Math.round(hw * R(0.62, 0.78));
+                const cy = top - Math.round(roof * 0.78);
+                pxRect(fg, cx, cy, 3, Math.round(roof * 0.58), wall);
+                pxRect(fg, cx, cy - 1, 3, 1, snowMain);
+                if (rnd() < 0.7) chimneys.push({ x: cx + 1, y: cy - 2, phase: R(0, 8) });
+              }
+              pxTri(fg, x + Math.floor(hw / 2), top - roof, x - 1, top, x + hw, top, wall);
+              pxLine(fg, x - 1, top, x + Math.floor(hw / 2), top - roof, snowAlt);
+              pxLine(fg, x + Math.floor(hw / 2), top - roof, x + hw, top, snowMain);
+            }
+
+            if (kind < 0.28 || kind >= 0.56) {
+              drawWin(x + Math.floor(hw / 2) - 1, top - Math.round(roof * 0.42), 2, 2, q * 0.8, false, false);
+            }
+
+            const cols = Math.max(1, Math.floor((hw - 4) / Math.max(5, Math.round(6 * scale))));
+            const gap = Math.floor((hw - 2) / cols);
+            let anyGroundLit = false;
+            for (let wy = top + Math.round(4 * scale); wy < baseY - Math.round(6 * scale); wy += Math.max(6, Math.round(8 * scale))) {
+              for (let c = 0; c < cols; c++) {
+                const wx = x + 2 + c * gap + Math.floor((gap - 3) / 2);
+                const lit = drawWin(wx, wy, Math.max(2, Math.round(2.5 * scale)), Math.max(3, Math.round(3.8 * scale)), q, false, true);
+                if (lit && wy > baseY - 16) anyGroundLit = true;
+              }
+            }
+
+            if (rnd() < 0.55) {
+              const sy = baseY - Math.round(R(6, 11) * scale);
+              pxRect(fg, x + 1, sy, Math.max(2, hw - 2), 1, snowAlt);
+            }
+
+            // Warm amber hearthlight spilling onto foreground snow drift
+            if (scale >= 0.95 && anyGroundLit) {
+              const sx = x + Math.floor(hw / 2);
+              const spillPts = [];
+              for (let dy = 0; dy <= 5; dy++) {
+                for (let dx = -Math.floor(hw * 0.55); dx <= Math.floor(hw * 0.55); dx++) {
+                  const pr = (1 - Math.abs(dx) / (hw * 0.55)) * (1 - dy / 6) * 0.4;
+                  if (bayerAt(sx + dx, baseY + dy) < pr) spillPts.push(sx + dx, baseY + dy);
+                }
+              }
+              batchPts(fg, PAL.lit[2], spillPts, 1);
+            }
+            x += hw + RI(-1, 2);
+          }
+        };
+
+        // 7. Old town church spire on left side (no Star of Bethlehem)
+        const backY = groundY - 10;
+        const churchX = Math.round(VW * (compact ? 0.12 : 0.19));
+        const naveW = compact ? 30 : 40;
+        pxRect(fg, churchX, backY - 26, naveW, 26, PAL.back);
+        pxTri(fg, churchX + Math.floor(naveW / 2), backY - 40, churchX - 2, backY - 26, churchX + naveW + 1, backY - 26, PAL.back);
+        pxLine(fg, churchX - 2, backY - 26, churchX + Math.floor(naveW / 2), backY - 40, PAL.snowMid);
+        pxLine(fg, churchX + Math.floor(naveW / 2), backY - 40, churchX + naveW + 1, backY - 26, PAL.snow);
+        for (let i = 0; i < 4; i++) {
+          drawWin(churchX + 4 + i * Math.floor((naveW - 6) / 4), backY - 22, 3, 10, 0.95, true, true);
+        }
+
+        const bx = churchX - 11, bw = 12;
+        pxRect(fg, bx, backY - 54, bw, 54, PAL.back);
+        pxRect(fg, bx + bw - 1, backY - 54, 1, 54, PAL.backEdge);
+        pxTri(fg, bx + 6, backY - 92, bx - 1, backY - 54, bx + bw, backY - 54, PAL.back);
+        pxTri(fg, bx + 6, backY - 92, bx + 7, backY - 54, bx + bw, backY - 54, PAL.snowShade);
+        pxLine(fg, bx + 6, backY - 92, bx + bw, backY - 54, PAL.snow);
+        // slender gold spire finial
+        pxLine(fg, bx + 6, backY - 98, bx + 6, backY - 93, PAL.gold);
+        pxRect(fg, bx + 5, backY - 96, 3, 1, PAL.goldHi);
+        // clock face
+        pxCircle(fg, bx + 6, backY - 45, 3, PAL.lit[1]);
+        pxRect(fg, bx + 6, backY - 47, 1, 2, PAL.back);
+        pxRect(fg, bx + 6, backY - 45, 2, 1, PAL.back);
+        drawWin(bx + 4, backY - 36, 3, 8, 0.95, true, true);
+        drawWin(bx + 4, backY - 24, 3, 8, 0.95, true, true);
+
+        // 8. Back row houses + mist veil separating foreground row
+        drawHouses(backY, compact ? 0.72 : 0.78, PAL.back, PAL.backEdge, PAL.snowMid, PAL.snowShade, 0.3, [bx - 2, churchX + naveW + 2]);
+        const mistVeil = [];
+        for (let y = backY - 12; y < groundY; y++) {
+          const tn = (y - (backY - 12)) / Math.max(1, groundY - (backY - 12));
+          const p = Math.pow(Math.sin(tn * Math.PI), 2) * 0.14;
+          for (let x = 0; x < VW; x++) {
+            if (bayerAt(x, y) < p) mistVeil.push(x, y);
+          }
+        }
+        batchPts(fg, '#4b6591', mistVeil, 1);
+
+        // 9. Foreground snowbank drift
+        const snowShadePts = [], snowDeepPts = [];
+        for (let x = 0; x < VW; x++) {
+          const wave = Math.round(Math.sin(x * 0.055) * 1.4 + Math.cos(x * 0.13) * 0.8);
+          const gy = groundY + wave;
+          if (gy < VH) pxRect(fg, x, gy, 1, 1, PAL.snow);
+          if (gy + 1 < VH) pxRect(fg, x, gy + 1, 1, Math.min(2, VH - gy - 1), PAL.snowMid);
+          for (let y = gy + 3; y < VH; y++) {
+            const d = y - gy;
+            if (d < 6) {
+              if (bayerAt(x, y) < 0.5) snowShadePts.push(x, y);
+              else {
+                fg.fillStyle = PAL.snowMid;
+                fg.fillRect(x, y, 1, 1);
+              }
+            } else {
+              if (bayerAt(x, y) < (d - 6) / 6) snowDeepPts.push(x, y);
+              else snowShadePts.push(x, y);
+            }
+          }
+        }
+        batchPts(fg, PAL.snowShade, snowShadePts, 1);
+        batchPts(fg, PAL.snowDeep, snowDeepPts, 1);
+
+        // Front-row old-town houses
+        drawHouses(groundY, compact ? 0.92 : 1.0, PAL.front, PAL.frontEdge, PAL.snow, PAL.snowMid, 0.36, null);
+
+        // 10. Wrought-iron European street lanterns casting amber pools onto snow
+        const lampCount = compact ? 3 : 6;
+        for (let i = 0; i < lampCount; i++) {
+          const lx = Math.round((VW / (lampCount + 0.5)) * (i + 0.65) + R(-8, 8));
+          const ly = groundY + 1;
+          const poolHi = [], poolLo = [];
+          for (let dy = -3; dy <= 5; dy++) {
+            for (let dx = -9; dx <= 9; dx++) {
+              const d = Math.hypot(dx / 1.5, dy);
+              if (d > 6) continue;
+              if (bayerAt(lx + dx, ly + dy) < (1 - d / 6) * 0.44) {
+                (d < 3 ? poolHi : poolLo).push(lx + dx, ly + dy);
+              }
+            }
+          }
+          batchPts(fg, PAL.lit[2], poolLo, 1);
+          batchPts(fg, PAL.lit[1], poolHi, 1);
+          pxRect(fg, lx, ly - 10, 1, 11, PAL.lamp);
+          pxRect(fg, lx - 1, ly - 11, 3, 1, PAL.lamp);
+          pxRect(fg, lx - 1, ly - 10, 1, 1, PAL.lamp);
+          pxRect(fg, lx + 1, ly - 10, 1, 1, PAL.lamp);
+          pxRect(fg, lx, ly - 10, 1, 2, PAL.lit[0]);
+          streetLanterns.push({ x: lx, y: ly - 10, phase: R(0, 6.28) });
+        }
+
+        // 11. Seed drifting warm golden sky lanterns (two depths: far behind peaks, near above town)
+        const skyLanternCount = compact ? 13 : 20;
+        skyLanterns = Array.from({ length: skyLanternCount }, (_, idx) => {
+          const near = idx % 3 !== 0;
+          return {
+            x: R(VW * 0.06, VW * 0.94),
+            y: R(VH * 0.06, groundY - 22),
+            vy: near ? R(4.0, 6.8) : R(2.4, 4.2),
+            sway: R(0, 6.28),
+            amp: near ? R(3.0, 5.2) : R(1.8, 3.2),
+            phase: R(0, 6.28),
+            near,
+            big: near && rnd() < 0.42,
+          };
+        });
+
+        // 12. Seed subtle drifting plum-blossom petals
+        const petalCount = compact ? 16 : 26;
+        petals = Array.from({ length: petalCount }, () => ({
+          x: R(0, VW),
+          y: R(0, VH),
+          vx: R(6, 13),
+          vy: R(5, 11),
+          sway: R(0, 6.28),
+          phase: R(0, 6.28),
+          col: PAL.petals[Math.floor(rnd() * PAL.petals.length)],
+          pair: rnd() < 0.45,
+        }));
+
+        // 13. Seed crisp falling pixel snow (two depths)
+        const flakeCount = Math.min(120, Math.max(36, Math.round((VW * VH) / 1150)));
+        flakes = Array.from({ length: flakeCount }, () => {
+          const near = rnd() < 0.28;
+          return {
+            x: R(0, VW),
+            y: R(0, VH),
+            vy: near ? R(10, 17) : R(5, 9.5),
+            sway: R(0, 6.28),
+            amp: near ? R(2.4, 4.2) : R(1.1, 2.6),
+            sz: near && rnd() < 0.48 ? 2 : 1,
+            col: near ? PAL.snow : PAL.snowMid,
+          };
+        });
+      };
+
+      const drawSkyLantern = (g, l, t) => {
+        const x = Math.round(l.x);
+        const y = Math.round(l.y);
+        const flick = Math.sin(t * 4.2 + l.phase) > 0.2;
+
+        if (!l.near) {
+          // Distant small sky lantern (behind ridges/spires)
+          const glow = [];
+          for (let dy = -3; dy <= 3; dy++) {
+            for (let dx = -3; dx <= 3; dx++) {
+              const d = Math.hypot(dx, dy);
+              if (d <= 3 && bayerAt(x + dx, y + dy) < (1 - d / 3) * 0.26) {
+                glow.push(x + dx, y + dy);
+              }
+            }
+          }
+          batchPts(g, PAL.lanternGlow, glow, 1);
+          pxRect(g, x, y - 1, 2, 2, PAL.lanternBody);
+          pxRect(g, x, y, 1, 1, flick ? PAL.lanternCore : PAL.lanternBody);
+          return;
+        }
+
+        // Near glowing golden paper lantern with subtle Bayer halo
+        const r = l.big ? 6 : 5;
+        const glowHi = [], glowLo = [];
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            const d = Math.hypot(dx, dy);
+            if (d > r) continue;
+            const p = (1 - d / r) * 0.34;
+            if (bayerAt(x + dx, y + dy) < p) {
+              (d < r * 0.48 ? glowHi : glowLo).push(x + dx, y + dy);
+            }
+          }
+        }
+        batchPts(g, PAL.lanternGlow, glowLo, 1);
+        batchPts(g, PAL.lanternRim, glowHi, 1);
+
+        if (l.big) {
+          pxRect(g, x - 1, y - 2, 3, 1, PAL.lanternRim);
+          pxRect(g, x - 1, y - 1, 3, 2, PAL.lanternBody);
+          pxRect(g, x, y - 1, 1, 2, flick ? PAL.lanternCore : PAL.lanternBody);
+          pxRect(g, x - 1, y + 1, 3, 1, PAL.lanternRim);
+          pxRect(g, x, y + 1, 1, 1, PAL.lanternCore);
+        } else {
+          pxRect(g, x - 1, y - 1, 2, 2, PAL.lanternBody);
+          pxRect(g, x, y - 1, 1, 1, flick ? PAL.lanternCore : PAL.lanternBody);
+          pxRect(g, x, y + 1, 1, 1, PAL.lanternRim);
+        }
+      };
+
+      const drawFrame = (dt, animate = true) => {
+        const g = ctx;
+        g.imageSmoothingEnabled = false;
+        g.drawImage(skyCanvas, 0, 0);
+
+        if (animate) clock += dt;
+        const t = clock;
+
+        // 1. Faint cool teal aurora ribbons behind the mountain peaks
+        const aurBase = Math.round(VH * (VW < VH ? 0.24 : 0.22));
+        const aurMaxY = VH * 0.52;
+        const a0 = [], a1 = [], a2 = [];
+        for (let x = 0; x < VW; x++) {
+          const env = aurEnv[x];
+          if (env < 0.08) continue;
+          const wave = Math.sin(x * 0.02 + t * 0.14) * 6.5 + Math.cos(x * 0.043 - t * 0.09) * 3.5;
+          const curtainH = Math.round((12 + Math.sin(x * 0.032 + t * 0.18) * 4.5) * (0.45 + 0.55 * env));
+          const top = Math.round(aurBase + wave);
+          const streak = 0.66 + 0.34 * Math.sin(x * 0.18 + t * 0.42);
+          const baseP = env * streak * 0.25;
+          for (let dy = 0; dy < curtainH; dy++) {
+            const y = top + dy;
+            if (y < 2 || y > aurMaxY) continue;
+            const vFade = Math.sin((dy / curtainH) * Math.PI);
+            const p = vFade * vFade * baseP;
+            if (p > 0.03 && bayerAt(x, y) < p) {
+              const frac = dy / curtainH;
+              if (frac < 0.35) a2.push(x, y);
+              else if (frac < 0.72) a1.push(x, y);
+              else a0.push(x, y);
+            }
+          }
+        }
+        batchPts(g, PAL.aurora[0], a0, 1);
+        batchPts(g, PAL.aurora[1], a1, 1);
+        batchPts(g, PAL.aurora[2], a2, 1);
+
+        // 2. Twinkling pixel stars
+        const sWarmLo = [], sWarmHi = [], sCoolLo = [], sCoolHi = [];
+        for (const s of stars) {
+          const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
+          const dest = s.warm ? (tw > 0.5 ? sWarmHi : sWarmLo) : (tw > 0.5 ? sCoolHi : sCoolLo);
+          dest.push(s.x, s.y);
+          if (s.big && tw > 0.64) {
+            dest.push(s.x - 1, s.y, s.x + 1, s.y, s.x, s.y - 1, s.x, s.y + 1);
+          }
+        }
+        g.globalAlpha = 0.42;
+        batchPts(g, PAL.goldHi, sWarmLo, 1);
+        batchPts(g, PAL.moon, sCoolLo, 1);
+        g.globalAlpha = 0.92;
+        batchPts(g, PAL.goldHi, sWarmHi, 1);
+        batchPts(g, PAL.moon, sCoolHi, 1);
+        g.globalAlpha = 1;
+
+        // 3. Autonomous tasteful fireworks + active rockets/sparks (behind spires & peaks)
+        if (animate) {
+          nextFireworkT -= dt;
+          if (nextFireworkT <= 0) {
+            const fx = VW * (0.16 + Math.random() * 0.68);
+            const fy = VH * (0.14 + Math.random() * 0.24);
+            launchFirework(fx, fy);
+            nextFireworkT = 4.2 + Math.random() * 4.4;
+          }
+        }
+
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          if (animate) {
+            r.t += dt;
+            const p = Math.min(1, r.t / r.dur);
+            const ease = 1 - Math.pow(1 - p, 2);
+            r.x = r.sx + (r.tx - r.sx) * p;
+            r.y = r.sy + (r.ty - r.sy) * ease;
+            r.trail.push([r.x | 0, r.y | 0]);
+            if (r.trail.length > 7) r.trail.shift();
+            if (p >= 1) {
+              explodeFirework(r.tx, r.ty, r.pal);
+              rockets.splice(i, 1);
+              continue;
+            }
+          }
+          const trPts = [];
+          for (let j = 0; j < r.trail.length - 1; j++) trPts.push(r.trail[j][0], r.trail[j][1]);
+          g.globalAlpha = 0.55;
+          batchPts(g, r.pal[1], trPts, 1);
+          g.globalAlpha = 1;
+          pxRect(g, r.x, r.y, 1, 1, '#ffffff');
+        }
+
+        const sparkBuckets = new Map();
+        const pushSpark = (col, x, y) => {
+          let arr = sparkBuckets.get(col);
+          if (!arr) { arr = []; sparkBuckets.set(col, arr); }
+          arr.push(x, y);
+        };
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          if (animate) {
+            sp.life += dt;
+            if (sp.life >= sp.maxLife) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            sp.trail.push([sp.x | 0, sp.y | 0]);
+            if (sp.trail.length > 3) sp.trail.shift();
+            sp.vx *= Math.pow(0.28, dt);
+            sp.vy = sp.vy * Math.pow(0.32, dt) + 16 * dt;
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+          }
+          const p = sp.life / sp.maxLife;
+          if (p > 0.72 && ((sp.x | 0) + (sp.y | 0)) % 2 === 0 && Math.random() < 0.35) continue;
+          const col = p < 0.24 ? sp.pal[0] : (p < 0.62 ? sp.pal[1] : sp.pal[2]);
+          pushSpark(col, sp.x | 0, sp.y | 0);
+          if (p < 0.68 && sp.trail.length) {
+            pushSpark(sp.pal[2], sp.trail[0][0], sp.trail[0][1]);
+          }
+        }
+        for (const [col, pts] of sparkBuckets.entries()) {
+          batchPts(g, col, pts, 1);
+        }
+
+        // 4. Update & draw distant sky lanterns (behind mountains & Gothic castle)
+        for (const l of skyLanterns) {
+          if (animate) {
+            l.y -= l.vy * dt;
+            l.sway += dt * 0.85;
+            l.x += Math.sin(l.sway) * l.amp * dt;
+            if (l.y < -10) {
+              l.y = groundY - 12 + Math.random() * 8;
+              l.x = VW * (0.06 + Math.random() * 0.88);
+            }
+            if (l.x < -8) l.x = VW + 6;
+            else if (l.x > VW + 8) l.x = -6;
+          }
+          if (!l.near) drawSkyLantern(g, l, t);
+        }
+
+        // 5. Blit static mountain ridges, Gothic castle, old town, snowbank, street lanterns
+        g.drawImage(fgCanvas, 0, 0);
+
+        // 6. Flapping crimson castle pennants
+        const flHi = [], flLo = [];
+        for (const fl of flags) {
+          const lift = Math.sin(t * 3.5 + fl.phase) > 0.28 ? -1 : 0;
+          flHi.push(fl.x, fl.y, fl.x + 1, fl.y);
+          flLo.push(fl.x + 2, fl.y + lift, fl.x + 3, fl.y + lift, fl.x, fl.y + 1);
+        }
+        batchPts(g, PAL.flagHi, flHi, 1);
+        batchPts(g, PAL.flag, flLo, 1);
+
+        // 7. Gentle candlelit shimmer on a subset of lit windows
+        const archCuts = [];
+        for (const w of flickWins) {
+          const f = Math.sin(t * w.speed + w.phase);
+          if (f > 0.45) pxRect(g, w.x, w.y, w.w, w.h, PAL.lit[0]);
+          else if (f < -0.55) pxRect(g, w.x, w.y, w.w, w.h, PAL.lit[2]);
+          else continue;
+          if (w.arch) archCuts.push(w.x, w.y, w.x + w.w - 1, w.y);
+        }
+        batchPts(g, PAL.castle, archCuts, 1);
+
+        // 8. Street lantern flame flicker
+        const lHi = [], lLo = [];
+        for (const sl of streetLanterns) {
+          (Math.sin(t * 3.3 + sl.phase) > 0.45 ? lHi : lLo).push(sl.x, sl.y);
+        }
+        batchPts(g, '#ffffff', lHi, 1);
+        batchPts(g, PAL.lit[0], lLo, 1);
+
+        // 9. Rising pixel chimney smoke curls
+        const sm1 = [], sm2 = [];
+        for (const ch of chimneys) {
+          for (let i = 0; i < 4; i++) {
+            const life = (t * 0.2 + ch.phase + i * 0.25) % 1;
+            const sx = Math.round(ch.x + life * 11 + Math.sin(life * 5 + ch.phase) * 1.4);
+            const sy = Math.round(ch.y - life * 19);
+            (life > 0.45 ? sm2 : sm1).push(sx, sy);
+          }
+        }
+        g.globalAlpha = 0.3;
+        batchPts(g, PAL.smoke, sm1, 1);
+        g.globalAlpha = 0.16;
+        batchPts(g, PAL.smoke, sm2, 2);
+        g.globalAlpha = 1;
+
+        // 10. Foreground drifting warm golden sky lanterns
+        for (const l of skyLanterns) {
+          if (l.near) drawSkyLantern(g, l, t);
+        }
+
+        // 11. Subtle drifting plum-blossom petals
+        const pBuckets = new Map();
+        for (const p of petals) {
+          if (animate) {
+            p.sway += dt * 1.5;
+            p.x += (p.vx + Math.sin(p.sway + p.phase) * 5.2) * dt;
+            p.y += (p.vy + Math.cos(p.sway * 1.1) * 1.8) * dt;
+            if (p.x > VW + 4) p.x = -3;
+            if (p.y > VH + 4) { p.y = -3; p.x = Math.random() * VW; }
+          }
+          const x = p.x | 0, y = p.y | 0;
+          let arr = pBuckets.get(p.col);
+          if (!arr) { arr = []; pBuckets.set(p.col, arr); }
+          arr.push(x, y);
+          if (p.pair) arr.push(x + 1, y + (Math.sin(t * 2.5 + p.phase) > 0 ? 1 : -1));
+        }
+        for (const [col, pts] of pBuckets.entries()) {
+          batchPts(g, col, pts, 1);
+        }
+
+        // 12. Crisp falling pixel snow (two depths)
+        const fMid = [], fHi1 = [], fHi2 = [];
+        for (const f of flakes) {
+          if (animate) {
+            f.y += f.vy * dt;
+            f.sway += dt * 1.1;
+            f.x += Math.sin(f.sway) * f.amp * dt;
+            if (f.y > VH + 2) { f.y = -2; f.x = Math.random() * VW; }
+            if (f.x > VW + 2) f.x = -2;
+            else if (f.x < -2) f.x = VW + 2;
+          }
+          const x = f.x | 0, y = f.y | 0;
+          if (f.col === PAL.snowMid) fMid.push(x, y);
+          else if (f.sz === 2) fHi2.push(x, y);
+          else fHi1.push(x, y);
+        }
+        batchPts(g, PAL.snowMid, fMid, 1);
+        batchPts(g, PAL.snow, fHi1, 1);
+        batchPts(g, PAL.snow, fHi2, 2);
+      };
+
+      // Animation loop capped at ~20 fps; guard !lastT so frame 1 paints immediately with dt = 0
+      const schedule = () => {
+        if (motion.matches || document.hidden) { raf = 0; timer = 0; return; }
+        timer = setTimeout(() => {
+          timer = 0;
+          raf = requestAnimationFrame(loop);
+        }, FRAME_MS);
+      };
+
+      const loop = (now) => {
+        raf = 0;
+        if (!lastT) {
+          lastT = now;
+          drawFrame(0, false);
+        } else {
+          const dt = Math.min(0.1, Math.max(0, (now - lastT) / 1000));
+          lastT = now;
+          drawFrame(dt, true);
+        }
+        schedule();
+      };
+
+      const syncMotion = () => {
+        if (motion.matches || document.hidden) {
+          clearTimeout(timer); timer = 0;
+          cancelAnimationFrame(raf); raf = 0;
+          drawFrame(0, false);
+        } else if (!raf && !timer) {
+          lastT = performance.now();
+          schedule();
+        }
+      };
+
+      const rebuild = () => {
+        const prevVW = VW, prevVH = VH;
+        buildScene();
+        if (VW !== prevVW || VH !== prevVH) drawFrame(0, false);
+      };
+
+      // Click anywhere on the sky to launch a firework burst
+      canvas.addEventListener('pointerdown', (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.round(((ev.clientX - rect.left) / Math.max(1, rect.width)) * VW);
+        const y = Math.round(((ev.clientY - rect.top) / Math.max(1, rect.height)) * VH);
+        launchFirework(x, Math.min(y, Math.round(VH * 0.56)));
+      });
+
+      // Toggle translucent frogscooper PFP preview card
+      const pfpToggle = document.getElementById('pfpToggle');
+      const pfpToggleLabel = document.getElementById('pfpToggleLabel');
+      const pfpCard = document.getElementById('pfpCard');
+      pfpToggle.addEventListener('click', () => {
+        const isHidden = pfpCard.hidden;
+        pfpCard.hidden = !isHidden;
+        pfpToggle.setAttribute('aria-expanded', String(isHidden));
+        pfpToggleLabel.textContent = isHidden ? 'Hide PFP Card' : 'Show PFP Card';
+      });
+
+      buildScene();
+      drawFrame(0, false);
+      addEventListener('resize', rebuild);
+      if (window.ResizeObserver) new ResizeObserver(rebuild).observe(canvas);
+      document.addEventListener('visibilitychange', syncMotion);
+      motion.addEventListener('change', syncMotion);
+      syncMotion();
+    })();
+  </script>
+</body>
+</html>
