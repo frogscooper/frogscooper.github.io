@@ -1,10 +1,22 @@
-// frogscooper.dev, winter theme (always on by default). Adds class "xmas" to <html> unless
-// ?xmas=0 forces it off. The styles are in xmas.css, all keyed off that class. Loaded in <head>
-// without defer so the class is set before the first paint.
+// frogscooper.dev, holiday theme. Adds class "xmas" to <html> from dec 1 through jan 1, by the
+// visitor's local date. ?xmas=1 forces Christmas on, ?xmas=0 forces it off (showing the default
+// Torii Fjord & Fireworks backdrop). Loaded in <head> without defer so the class is set before
+// the first paint.
 (() => {
   const root = document.documentElement;
   const force = new URLSearchParams(location.search).get('xmas');
-  if (force === '0') return;
+  const now = new Date();
+  const m = now.getMonth(), d = now.getDate();
+  const inSeason = m === 11 || (m === 0 && d === 1);
+  const on = force === '1' || (force !== '0' && inSeason);
+  if (!on) {
+    root.classList.add('torii');
+    const s = document.createElement('script');
+    s.src = '/assets/torii.js?v=1';
+    s.defer = true;
+    document.head.append(s);
+    return;
+  }
   root.classList.add('xmas');
 
   // Pixel-art winter backdrop: cold Bayer-dithered sky, subtle aurora curtains, Star of Bethlehem,

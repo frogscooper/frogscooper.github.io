@@ -1,5 +1,6 @@
-/* frogscooper.dev, winter theme (always on unless ?xmas=0). Applies while xmas.js has put
-   class "xmas" on <html>. */
+/* frogscooper.dev, seasonal pixel-art themes.
+   html.xmas  — Dec 1 through Jan 1 (or ?xmas=1)
+   html.torii — default year-round Torii Fjord & Fireworks backdrop (or ?xmas=0) */
 
 /* red and green accents in place of the ice blue */
 html.xmas {
@@ -63,3 +64,54 @@ html.xmas .d-deep .gh .nums div { background: rgba(10, 13, 24, .9); }
 
 /* keep footer links crisp over the rooftops */
 html.xmas footer { background: rgba(4, 6, 14, .88); }
+
+/* default year-round Torii Fjord & Fireworks theme (matches PFP: vermilion, gold, ice-cyan) */
+html.torii {
+  --moss: #7ae4f5;
+  --leaf: #ff7c6e;
+  --f1: #243b5e;
+  --f2: #3d6b99;
+  --f3: #e85f52;
+  --f4: #ffd97d;
+  --paper: rgba(8, 12, 24, .86);
+  --pad: rgba(12, 16, 30, .88);
+  --panel: rgba(12, 16, 30, .88);
+}
+html.torii .btn.ink:hover { background: #ffb0a6; }
+html.torii .d-deep .seek { background: rgba(255, 124, 110, .09); border-color: rgba(255, 124, 110, .34); }
+html.torii .d-deep .gh .pfp,
+html.torii .d-deep .page-head .pfp { border-color: rgba(255, 198, 112, .42); box-shadow: 0 0 36px rgba(232, 95, 82, .24), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+html.torii .d-deep .who h1 { background-image: linear-gradient(100deg, #ffffff 28%, #ffd180 62%, #ff7c6e); }
+html.torii .d-deep .gh .nums .big b { text-shadow: 0 0 22px rgba(255, 124, 110, .55); }
+html.torii .d-deep .tabs a[aria-current] { background: rgba(255, 198, 112, .12); box-shadow: inset 0 0 0 1px rgba(255, 198, 112, .38); }
+html.torii .d-deep .grid > .card:hover,
+html.torii .d-deep .note-item:hover { border-color: rgba(255, 124, 110, .44); }
+html.torii .d-deep .notes-col:last-child { border-left-color: rgba(122, 228, 245, .22); }
+@media (max-width: 760px) {
+  html.torii .d-deep .notes-col:last-child { border-top-color: rgba(122, 228, 245, .22); }
+}
+html.torii body > canvas:not(.torii-px),
+html.torii .zgauge { display: none; }
+html.torii .d-deep :is(.gh .pfp, .gh .nums, .gh .langs, .gh .who, .gh .side, .shelf, .tabs),
+html.torii .bar,
+html.torii footer {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.torii .bar,
+html.torii footer { background: rgba(4, 7, 18, .88); }
+html.torii .d-deep .gh .nums div { background: rgba(8, 12, 24, .9); }
+.torii-px {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  transform: translateZ(0);
+  contain: strict;
+}
