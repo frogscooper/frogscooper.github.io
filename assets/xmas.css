@@ -1,5 +1,5 @@
-/* frogscooper.dev, holiday theme. Only applies while xmas.js has put class "xmas" on <html>,
-   which it does from dec 1 through jan 1 (or with ?xmas=1). */
+/* frogscooper.dev, winter theme (always on unless ?xmas=0). Applies while xmas.js has put
+   class "xmas" on <html>. */
 
 /* red and green accents in place of the ice blue */
 html.xmas {

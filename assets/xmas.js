@@ -1,15 +1,10 @@
-// frogscooper.dev, holiday theme. Adds class "xmas" to <html> from dec 1 through jan 1, by the
-// visitor's local date. ?xmas=1 forces it on for preview, ?xmas=0 forces it off. The styles are
-// in xmas.css, all keyed off that class. Loaded in <head> without defer so the class is set
-// before the first paint.
+// frogscooper.dev, winter theme (always on by default). Adds class "xmas" to <html> unless
+// ?xmas=0 forces it off. The styles are in xmas.css, all keyed off that class. Loaded in <head>
+// without defer so the class is set before the first paint.
 (() => {
   const root = document.documentElement;
   const force = new URLSearchParams(location.search).get('xmas');
-  const now = new Date();
-  const m = now.getMonth(), d = now.getDate();
-  const inSeason = m === 11 || (m === 0 && d === 1);
-  const on = force === '1' || (force !== '0' && inSeason);
-  if (!on) return;
+  if (force === '0') return;
   root.classList.add('xmas');
 
   // Pixel-art winter backdrop: cold Bayer-dithered sky, subtle aurora curtains, Star of Bethlehem,
