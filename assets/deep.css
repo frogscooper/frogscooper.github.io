@@ -36,9 +36,55 @@ html { background: var(--board); }
 .d-deep .lang-bar { border-radius: 999px; height: 8px; }
 .d-deep .gh .nums .big b { color: #fff; text-shadow: 0 0 22px rgba(169, 203, 255, .6); }
 
-.d-deep .tabs { border-radius: 999px; }
-.d-deep .tabs a { border-radius: 999px; }
-.d-deep .tabs a[aria-current] { background: rgba(169, 203, 255, .14); color: #fff; box-shadow: inset 0 0 0 1px rgba(169, 203, 255, .35); }
+/* High-contrast popped .tabs pill bar on every page; sticky under .bar on inner pages only */
+.d-deep .tabs {
+  margin-top: 14px;
+  padding: 6px;
+  gap: 6px;
+  border-radius: 999px;
+  background: rgba(10, 15, 30, .94);
+  border: 1px solid rgba(255, 255, 255, .22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .46), 0 0 22px rgba(169, 203, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .1);
+  justify-content: center;
+}
+.d-deep .tabs a {
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  color: rgba(232, 240, 255, .86);
+  transition: background .15s ease, color .15s ease;
+}
+.d-deep .tabs a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .1);
+}
+.d-deep .tabs a[href="/blog/"] { margin-left: 0; }
+.d-deep .tabs a[aria-current] {
+  background: #a9cbff;
+  color: #070d1c;
+  box-shadow: 0 2px 12px rgba(169, 203, 255, .42);
+  font-weight: 700;
+}
+.d-deep:not(.page-home) .wrap.top,
+.d-deep:not(.page-home) .profile.page-head { display: contents; }
+.d-deep:not(.page-home) .page-head .prof {
+  width: min(1210px, calc(100% - 32px));
+  margin: 0 auto;
+  padding-top: 28px;
+}
+.d-deep:not(.page-home) .tabs {
+  position: sticky;
+  top: 60px;
+  z-index: 19;
+  width: min(1210px, calc(100% - 32px));
+  margin: 14px auto 0;
+}
+@media (max-width: 760px) {
+  .d-deep .tabs { justify-content: flex-start; gap: 3px; padding: 5px; }
+  .d-deep .tabs a { padding: 9px 12px; font-size: 11.5px; }
+}
 
 .d-deep.page-home .shelf + .shelf { margin-top: 28vh; }   /* room to fly between sections */
 .d-deep .sec-head { background: none; border-bottom-color: var(--line); padding: 18px 20px 14px; }

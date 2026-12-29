@@ -17,7 +17,8 @@ html.xmas .d-deep .gh .pfp,
 html.xmas .d-deep .page-head .pfp { border-color: rgba(126, 226, 160, .38); box-shadow: 0 0 36px rgba(70, 170, 110, .22), inset 0 0 0 1px rgba(255, 255, 255, .06); }
 html.xmas .d-deep .who h1 { background-image: linear-gradient(100deg, #ffffff 30%, #ff9a92 68%, #7ee2a0); }
 html.xmas .d-deep .gh .nums .big b { text-shadow: 0 0 22px rgba(255, 138, 128, .55); }
-html.xmas .d-deep .tabs a[aria-current] { background: rgba(126, 226, 160, .12); box-shadow: inset 0 0 0 1px rgba(126, 226, 160, .38); }
+html.xmas .d-deep .tabs { box-shadow: 0 10px 28px rgba(0, 0, 0, .48), 0 0 22px rgba(126, 226, 160, .14), inset 0 1px 0 rgba(255, 255, 255, .1); }
+html.xmas .d-deep .tabs a[aria-current] { background: #7ee2a0; color: #07140d; box-shadow: 0 2px 12px rgba(126, 226, 160, .42); }
 html.xmas .d-deep .grid > .card:hover,
 html.xmas .d-deep .note-item:hover { border-color: rgba(255, 138, 128, .42); }
 html.xmas .d-deep .notes-col:last-child { border-left-color: rgba(126, 226, 160, .22); }
@@ -83,7 +84,8 @@ html.torii .d-deep .gh .pfp,
 html.torii .d-deep .page-head .pfp { border-color: rgba(255, 198, 112, .42); box-shadow: 0 0 36px rgba(232, 95, 82, .24), inset 0 0 0 1px rgba(255, 255, 255, .06); }
 html.torii .d-deep .who h1 { background-image: linear-gradient(100deg, #ffffff 28%, #ffd180 62%, #ff7c6e); }
 html.torii .d-deep .gh .nums .big b { text-shadow: 0 0 22px rgba(255, 124, 110, .55); }
-html.torii .d-deep .tabs a[aria-current] { background: rgba(255, 198, 112, .12); box-shadow: inset 0 0 0 1px rgba(255, 198, 112, .38); }
+html.torii .d-deep .tabs { box-shadow: 0 10px 28px rgba(0, 0, 0, .48), 0 0 22px rgba(255, 124, 110, .16), inset 0 1px 0 rgba(255, 255, 255, .1); }
+html.torii .d-deep .tabs a[aria-current] { background: #ffd180; color: #0a0e1a; box-shadow: 0 2px 12px rgba(255, 198, 112, .45); }
 html.torii .d-deep .grid > .card:hover,
 html.torii .d-deep .note-item:hover { border-color: rgba(255, 124, 110, .44); }
 html.torii .d-deep .notes-col:last-child { border-left-color: rgba(122, 228, 245, .22); }
