@@ -62,9 +62,9 @@ html { background: var(--board); }
 }
 .d-deep .tabs a[href="/blog/"] { margin-left: 0; }
 .d-deep .tabs a[aria-current] {
-  background: #a9cbff;
-  color: #070d1c;
-  box-shadow: 0 2px 12px rgba(169, 203, 255, .42);
+  background: var(--leaf);
+  color: var(--deep);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--leaf) 42%, transparent);
   font-weight: 700;
 }
 .d-deep:not(.page-home) .wrap.top,
