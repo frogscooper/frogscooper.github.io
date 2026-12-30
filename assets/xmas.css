@@ -22,6 +22,9 @@ html.xmas .d-deep .tabs a[aria-current] { background: var(--leaf); color: var(--
 html.xmas .d-deep .grid > .card:hover,
 html.xmas .d-deep .note-item:hover { border-color: rgba(255, 138, 128, .42); }
 html.xmas .d-deep .notes-col:last-child { border-left-color: rgba(126, 226, 160, .22); }
+html.xmas .d-deep .water .pad-edge { fill: #183d29; }
+html.xmas .d-deep .water .pad-fill { fill: #2f7a4e; }
+html.xmas .d-deep .water .pad-vein { fill: #22593a; }
 @media (max-width: 760px) {
   html.xmas .d-deep .notes-col:last-child { border-top-color: rgba(126, 226, 160, .22); }
 }
@@ -89,6 +92,9 @@ html.torii .d-deep .tabs a[aria-current] { background: var(--leaf); color: var(-
 html.torii .d-deep .grid > .card:hover,
 html.torii .d-deep .note-item:hover { border-color: rgba(255, 124, 110, .44); }
 html.torii .d-deep .notes-col:last-child { border-left-color: rgba(122, 228, 245, .22); }
+html.torii .d-deep .water .pad-edge { fill: #153547; }
+html.torii .d-deep .water .pad-fill { fill: #32748a; }
+html.torii .d-deep .water .pad-vein { fill: #205266; }
 @media (max-width: 760px) {
   html.torii .d-deep .notes-col:last-child { border-top-color: rgba(122, 228, 245, .22); }
 }

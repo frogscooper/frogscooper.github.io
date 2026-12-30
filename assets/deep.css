@@ -144,6 +144,35 @@ html { background: var(--board); }
 .d-deep .swarm { background: #050816; }
 .d-deep .swarm img { display: block; width: 100%; height: 100%; padding: 9% 0; box-sizing: border-box; object-fit: contain; }
 
+/* the 404 pond: dark moonlit water, nocturnal lilypad, luminous ghost outline and accent ? */
+.d-deep .water {
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 54%, color-mix(in srgb, var(--moss) 12%, transparent), transparent 72%),
+    repeating-linear-gradient(0deg, #070d1f 0 6px, #0b142d 6px 12px);
+  border-color: var(--line);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), inset 0 -20px 40px rgba(2, 4, 12, .5);
+}
+.d-deep .water .pad-edge { fill: #1e3356; }
+.d-deep .water .pad-fill { fill: #3f649c; }
+.d-deep .water .pad-vein { fill: #2d4a78; }
+.d-deep .ripple { border-color: color-mix(in srgb, var(--moss) 55%, transparent); }
+.d-deep .water .ghost { stroke: var(--ink); }
+.d-deep .water .q { fill: var(--leaf); }
+.d-deep .water canvas.pond-px {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+}
+.d-deep .water.px-ready .pad,
+.d-deep .water.px-ready .ripple { display: none; }
+.d-deep .miss { background: rgba(8, 10, 20, .72); border-color: var(--line); border-radius: 8px; padding: 7px 12px; }
+
 /* no tile eyebrows, no section z-labels, no ping on the internship pill */
 .d-deep :is(.gh .who, .gh .side, .gh .langs, .page-head .who)::before { content: none; }
 .d-deep .seek::before, .d-deep .page-head .crumb { display: none; }
