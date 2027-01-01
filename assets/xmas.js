@@ -1,13 +1,13 @@
-// frogscooper.dev, holiday theme. Adds class "xmas" to <html> from dec 1 through jan 1, by the
-// visitor's local date. ?xmas=1 forces Christmas on, ?xmas=0 forces it off (showing the default
-// Torii Fjord & Fireworks backdrop). Loaded in <head> without defer so the class is set before
-// the first paint.
+// frogscooper.dev, holiday theme. Adds class "xmas" to <html> during December ([Dec 1, Jan 1)),
+// by the visitor's local date. ?xmas=1 forces Christmas on, ?xmas=0 forces it off (showing the
+// default Torii Fjord & Fireworks backdrop). Loaded in <head> without defer so the class is set
+// before the first paint.
 (() => {
   const root = document.documentElement;
   const force = new URLSearchParams(location.search).get('xmas');
   const now = new Date();
-  const m = now.getMonth(), d = now.getDate();
-  const inSeason = m === 11 || (m === 0 && d === 1);
+  const m = now.getMonth();
+  const inSeason = m === 11;
   const on = force === '1' || (force !== '0' && inSeason);
   if (!on) {
     root.classList.add('torii');

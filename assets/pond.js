@@ -261,3 +261,26 @@
   if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
 })();
+
+// Scroll edge cues for the horizontally scrollable .tabs pill bar on narrow screens.
+(() => {
+  const bindTabs = () => {
+    const tabs = document.querySelector('.tabs');
+    if (!tabs) return;
+    const sync = () => {
+      const max = tabs.scrollWidth - tabs.clientWidth;
+      tabs.classList.toggle('fade-l', max > 2 && tabs.scrollLeft > 2);
+      tabs.classList.toggle('fade-r', max > 2 && tabs.scrollLeft < max - 2);
+    };
+    if (!tabs.dataset.fadeBound) {
+      tabs.dataset.fadeBound = '1';
+      tabs.addEventListener('scroll', sync, { passive: true });
+    }
+    sync();
+  };
+  bindTabs();
+  addEventListener('resize', bindTabs, { passive: true });
+  // Re-bind after SPA swaps in pond.js (triggered via resize dispatch or DOM mutation).
+  const mo = new MutationObserver(() => bindTabs());
+  mo.observe(document.body, { childList: true });
+})();
