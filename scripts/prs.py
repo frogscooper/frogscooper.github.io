@@ -88,8 +88,14 @@ def stars(items):  # profile card, shipped: "439k★ combined" across every repo
     k = f'{total / 1000:.0f}k' if total >= 10000 else f'{total:,}'
     return f'{k}&#9733; combined'
 
+def merge_rate(items):  # profile card: percentage of closed/resolved PRs that were merged
+    merged = sum(1 for it in items if it['pull_request'].get('merged_at'))
+    closed = sum(1 for it in items if it['state'] == 'closed' and not it['pull_request'].get('merged_at'))
+    resolved = merged + closed
+    return f'{round(merged * 100 / resolved)}%' if resolved else '—'
+
 home = [('prs', rows_block([row(it) for it in items[:N]], 16)), ('stars', stars(items), True),
-        ('merged-prs', str(sum(1 for it in items if it['pull_request'].get('merged_at'))), True)]
+        ('merge-rate', merge_rate(items), True)]
 if last_merged(items):
     home.append(('last-merged', last_merged(items), True))
 update(sys.argv[1], home)

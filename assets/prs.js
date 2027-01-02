@@ -1,7 +1,7 @@
 // Refresh the open source PR lists in the browser, so they are current on every load.
 // Same query and markup as scripts/prs.py, which bakes the fallback rows every 2h.
 // Replaces the rows between <!-- prs:start/end --> (home, latest 4), <!-- last-merged:start/end -->
-// and <!-- merged-prs:start/end --> (home profile card) and <!-- prs-all:start/end -->
+// and <!-- merge-rate:start/end --> (home profile card) and <!-- prs-all:start/end -->
 // (open-source page, all) only on a good, non-empty response that differs. Errors, rate
 // limits (search allows 10/min without a token) and empty results leave the baked rows alone.
 (() => {
@@ -94,6 +94,9 @@
     fill('prs-all', block(items.map(rowAll), 8));
     const lm = lastMerged(items);
     if (lm) fill('last-merged', lm);
-    fill('merged-prs', String(items.filter((it) => it.pull_request && it.pull_request.merged_at).length));
+    const merged = items.filter((it) => it.pull_request && it.pull_request.merged_at).length;
+    const closed = items.filter((it) => it.state === 'closed' && !(it.pull_request && it.pull_request.merged_at)).length;
+    const resolved = merged + closed;
+    fill('merge-rate', resolved ? `${Math.round((merged * 100) / resolved)}%` : '—');
   }).catch(() => {});
 })();
